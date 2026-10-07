@@ -1,0 +1,34 @@
+{% if trajetoria %}
+<section class="cartao" aria-labelledby="fio-titulo">
+  <div class="cartao__cabecalho">
+    <div>
+      <h2 class="titulo-secao" id="fio-titulo">Trajetória na Casa</h2>
+      <p class="texto-secundario">{{ trajetoria.passagens }} passage{{ trajetoria.passagens|pluralize:"m,ns" }} · {{ trajetoria.total_dias|numero }} dia{{ trajetoria.total_dias|pluralize }} acolhida no total</p>
+    </div>
+    <div class="fio__legenda" style="margin-top:0">
+      <span><i></i>Entrada</span><span><i class="saida"></i>Saída</span>{% if acolhimento_aberto %}<span><i class="hoje"></i>Hoje</span>{% endif %}
+    </div>
+  </div>
+  <div class="cartao__corpo">
+    <div class="fio">
+      <div class="fio__trilho" role="img" aria-label="Linha do tempo com {{ trajetoria.passagens }} acolhimento{{ trajetoria.passagens|pluralize }}">
+        {% for t in trajetoria.trechos %}
+        <span class="fio__trecho{% if t.aberto %} fio__trecho--aberto{% endif %}" style="left: {{ t.esquerda|stringformat:'.2f' }}%; width: {{ t.largura|stringformat:'.2f' }}%"></span>
+        <span class="fio__conta" style="left: {{ t.esquerda|stringformat:'.2f' }}%" data-rotulo="Entrada · {{ t.episodio.data_entrada|date:'d/m/Y' }}"></span>
+        {% if t.aberto %}
+        <span class="fio__conta fio__conta--hoje" style="left: {{ t.direita|stringformat:'.2f' }}%" data-rotulo="Hoje · {{ t.dias }} dia{{ t.dias|pluralize }} na Casa"></span>
+        {% else %}
+        <span class="fio__conta fio__conta--saida" style="left: {{ t.direita|stringformat:'.2f' }}%" data-rotulo="Saída · {{ t.episodio.data_saida|date:'d/m/Y' }}"></span>
+        {% endif %}
+        {% endfor %}
+      </div>
+      <div class="fio__escala"><span>{{ trajetoria.escala.0|date:"m/Y" }}</span><span>{{ trajetoria.escala.1|date:"m/Y" }}</span><span>{% if acolhimento_aberto %}hoje{% else %}{{ trajetoria.escala.2|date:"m/Y" }}{% endif %}</span></div>
+    </div>
+    <ol class="linha-flex linha-flex--quebra mt-3" style="gap:8px">
+      {% for t in trajetoria.trechos %}
+      <li class="selo {% if t.aberto %}selo--salvia{% else %}selo--sem-ponto{% endif %}">{{ t.numero }}ª · {{ t.episodio.data_entrada|date:"d/m/Y" }} – {% if t.aberto %}em andamento{% else %}{{ t.episodio.data_saida|date:"d/m/Y" }}{% endif %} · {{ t.dias }} dia{{ t.dias|pluralize }}</li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+{% endif %}

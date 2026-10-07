@@ -1,0 +1,3 @@
+# Registro de acessos aos prontuários
+
+Além do histórico de alterações (ADR 0003), que registra o que mudou, o sistema mantém um **registro de acessos** imutável: entradas e saídas do sistema, tentativas de login recusadas e bloqueadas, consultas e impressões de prontuários, exportações e mudanças na equipe. Prontuários reúnem dados pessoais sensíveis de mulheres em situação de vulnerabilidade; saber quem consultou cada um é uma salvaguarda esperada pela LGPD e ajuda a apurar um uso indevido. Para não inflar o registro, a consulta ao mesmo prontuário na mesma sessão é registrada no máximo uma vez a cada 30 minutos; impressões e exportações são sempre registradas. Só administradores veem o registro.

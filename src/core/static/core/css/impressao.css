@@ -1,0 +1,59 @@
+/* Folha A4 para impressão do prontuário (também usada como pré-visualização na tela). */
+
+body.folha { background: #e9e5ec; }
+.folha__barra {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--berinjela);
+  color: #e9e2ee;
+  font-size: var(--t-sm);
+}
+.folha__pagina {
+  width: min(210mm, calc(100% - 24px));
+  margin: 24px auto 48px;
+  padding: 18mm 16mm;
+  background: #fff;
+  box-shadow: var(--sombra-2);
+  font-size: 10.5pt;
+  line-height: 1.5;
+}
+.folha__cabecalho {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+  border-bottom: 2px solid var(--berinjela);
+  font-size: 9.5pt;
+}
+.folha__cabecalho .marca__simbolo { width: 34px; height: 34px; }
+.folha__titulo { font-family: var(--fonte-display); font-size: 24pt; font-weight: 600; line-height: 1.1; }
+.folha__secao {
+  margin: 22px 0 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--linha-forte);
+  color: var(--rosa-escura);
+  font-size: 9pt;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.folha__objetivos { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
+.folha__relatorio { padding: 10px 0; border-bottom: 1px solid var(--linha); break-inside: avoid; }
+.folha__relatorio h3 { margin-bottom: 4px; font-size: 11pt; }
+.folha__relatorio p { margin: 4px 0; }
+.folha__rodape { margin-top: 26px; padding-top: 10px; border-top: 1px solid var(--linha); color: var(--texto-3); font-size: 8pt; }
+.folha .tabela { font-size: 9pt; }
+.folha .tabela th { background: #f3f0f5; }
+
+@media print {
+  body.folha { background: #fff; }
+  .folha__pagina { width: auto; margin: 0; padding: 0; box-shadow: none; }
+  .folha__secao { break-after: avoid; }
+}

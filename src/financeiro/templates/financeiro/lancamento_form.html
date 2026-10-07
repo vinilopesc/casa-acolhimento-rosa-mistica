@@ -1,0 +1,98 @@
+{% extends "core/base.html" %}
+{% block titulo %}{% if lancamento %}Editar lançamento{% else %}Nova {% if tipo == "receita" %}receita{% else %}despesa{% endif %}{% endif %}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'financeiro:lancamento_lista' %}">{% icon "arrow-left" %}Lançamentos</a>
+    <span class="sobretitulo">Financeiro</span>
+    <h1 class="titulo">{% if lancamento %}Editar lançamento{% elif duplicando %}Repetir lançamento{% else %}Nova {% if tipo == "receita" %}receita{% else %}despesa{% endif %}{% endif %}</h1>
+    {% if lancamento %}<p class="subtitulo">{{ lancamento.get_origem_display }} · registrado por {{ lancamento.criado_por.nome_exibicao }} em {{ lancamento.criado_em|date:"d/m/Y H:i" }}</p>{% elif duplicando %}<p class="subtitulo">Cópia preparada para o mês seguinte, como pendente. Revise e salve.</p>{% endif %}
+  </div>
+  <nav class="segmentado" aria-label="Tipo de lançamento">
+    <a class="{% if tipo == 'despesa' %}is-active{% endif %}" href="?tipo=despesa">Despesa</a>
+    <a class="{% if tipo == 'receita' %}is-active{% endif %}" href="?tipo=receita">Receita</a>
+  </nav>
+</header>
+
+<div class="grade grade-principal">
+  <form method="post" class="cartao form-lancamento" novalidate>
+    {% csrf_token %}
+    {{ form.tipo }}
+    <div class="cartao__corpo">
+      {% form_errors form %}
+      <div class="form-grade">
+        <div class="campo{% if form.valor.errors %} campo--erro{% endif %}">
+          <label class="campo__rotulo" for="{{ form.valor.id_for_label }}">{{ form.valor.label }}<span class="campo__obrigatorio" aria-hidden="true">*</span></label>
+          <div class="entrada-prefixo"><span>R$</span>{{ form.valor }}</div>
+          {% if form.valor.errors %}<div class="campo__erro">{{ form.valor.errors }}</div>{% endif %}
+        </div>
+        {% field form.data %}
+        {% field form.categoria %}
+        {% field form.unidade %}
+        {% field form.descricao largo=True %}
+        {% field form.contato_nome largo=True %}
+        {% field form.forma_pagamento %}
+        {% field form.conta %}
+        <div class="campo--largo">{% field form.situacao %}</div>
+        {% field form.data_pagamento classe="so-pago" %}
+        {% field form.vencimento classe="so-pendente" %}
+        {% field form.observacoes largo=True %}
+      </div>
+    </div>
+    <div class="cartao__rodape">
+      {% if lancamento %}
+      <a class="btn btn-fantasma" href="{% url 'financeiro:lancamento_lista' %}">Cancelar</a>
+      <button class="btn btn-primario" type="submit">{% icon "check" %}Salvar alterações</button>
+      {% else %}
+      <a class="btn btn-fantasma" href="{% url 'financeiro:lancamento_lista' %}">Cancelar</a>
+      <button class="btn btn-secundario" type="submit" name="salvar_e_novo" value="1">Salvar e lançar outra</button>
+      <button class="btn btn-primario" type="submit">{% icon "check" %}Salvar {% if tipo == "receita" %}receita{% else %}despesa{% endif %}</button>
+      {% endif %}
+    </div>
+  </form>
+
+  <aside class="pilha">
+    {% if lancamento %}
+    {% if movimentos %}
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Conciliado com o extrato</h2></div>
+      <div class="cartao__corpo">
+        <ul class="lista">
+          {% for m in movimentos %}
+          <li class="lista__item"><span class="lista__icone lista__icone--rosa">{% icon "landmark" %}</span><span class="lista__corpo"><span class="lista__titulo">{{ m.descricao_curta }}</span><span class="lista__sub">{{ m.data|date:"d/m/Y" }} · {{ m.conta.nome }}</span></span><span class="lista__extra num {{ m.valor|tom }}">{{ m.valor|brl:"sinal" }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Trilha de auditoria</h2></div>
+      <div class="cartao__corpo">
+        {% if historico %}
+        <ul class="lista">
+          {% for h in historico %}
+          <li class="lista__item"><span class="lista__icone">{% if h.acao == "criacao" %}{% icon "plus" %}{% elif h.acao == "conciliacao" %}{% icon "link" %}{% else %}{% icon "pencil" %}{% endif %}</span><span class="lista__corpo"><span class="lista__titulo">{{ h.get_acao_display }}</span><span class="lista__sub">{{ h.ocorrido_em|date:"d/m/Y H:i" }} · {{ h.usuario.nome_exibicao }}</span></span></li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="texto-secundario">Sem registros.</p>{% endif %}
+      </div>
+    </section>
+    <form method="post" action="{% url 'financeiro:lancamento_excluir' lancamento.pk %}" data-confirmar="O lançamento de {{ lancamento.valor|brl }} será excluído. Movimentos do extrato vinculados voltam a ficar pendentes. A exclusão fica registrada na trilha de auditoria." data-confirmar-titulo="Excluir lançamento?" data-confirmar-botao="Excluir" data-confirmar-perigo>
+      {% csrf_token %}<button class="btn btn-perigo-contorno btn-bloco" type="submit">{% icon "trash-2" %}Excluir lançamento</button>
+    </form>
+    {% else %}
+    <section class="cartao cartao--plano" style="background:var(--superficie-2)">
+      <div class="cartao__corpo">
+        <h2 class="titulo-secao mb-2">Dicas</h2>
+        <ul class="texto-secundario" style="padding-left:18px; margin:0; display:grid; gap:6px">
+          <li>Use <strong>A {% if tipo == "receita" %}receber{% else %}pagar{% endif %}</strong> para contas futuras; elas aparecem nos vencimentos da visão geral.</li>
+          <li>Pagamentos pela conta bancária podem ser lançados direto na <a href="{% url 'financeiro:conciliacao' %}">conciliação</a>, a partir do extrato.</li>
+          <li>O fornecedor digitado pela primeira vez é cadastrado automaticamente.</li>
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+<datalist id="sugestoes-contatos">{% for nome in contatos %}<option value="{{ nome }}"></option>{% endfor %}</datalist>
+{% endblock %}

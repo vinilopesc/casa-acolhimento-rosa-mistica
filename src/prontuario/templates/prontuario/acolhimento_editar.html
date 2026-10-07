@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% block titulo %}Corrigir entrada · {{ episodio.acolhida.nome_exibicao }}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'prontuario:acolhida_detalhe' episodio.acolhida_id %}?aba=acolhimentos">{% icon "arrow-left" %}Prontuário {{ episodio.acolhida_id|id_publico }}</a>
+    <span class="sobretitulo">{{ episodio.acolhida.nome_exibicao }} · acolhimento #{{ episodio.pk }}</span>
+    <h1 class="titulo">Corrigir dados da entrada</h1>
+    <p class="subtitulo">A correção fica registrada no histórico. A data de entrada precisa respeitar a cronologia dos demais acolhimentos.</p>
+  </div>
+</header>
+<form method="post" novalidate data-avisar-saida>
+  {% csrf_token %}
+  {% form_errors form %}
+  <section class="cartao bloco-form"><div class="cartao__corpo">
+    {% include "prontuario/_campos_entrada.html" %}
+  </div></section>
+  <div class="form-acoes form-acoes--fixas">
+    <a class="btn btn-fantasma" href="{% url 'prontuario:acolhida_detalhe' episodio.acolhida_id %}?aba=acolhimentos">Cancelar</a>
+    <button class="btn btn-primario" type="submit">{% icon "check" %}Salvar correções</button>
+  </div>
+</form>
+{% include "prontuario/_sugestoes.html" %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "core/base.html" %}
+{% block titulo %}Fornecedores e contatos{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Cadastros · Financeiro</span>
+    <h1 class="titulo">Fornecedores e contatos</h1>
+    <p class="subtitulo">Fornecedores, clientes da Confeitaria, doadores e colaboradores que aparecem nos lançamentos.</p>
+  </div>
+  <div class="cabecalho__acoes"><a class="btn btn-primario" href="{% url 'financeiro:contato_novo' %}">{% icon "plus" %}Novo contato</a></div>
+</header>
+
+<form class="cartao filtros" method="get" data-auto-enviar>
+  <div class="campo filtros__busca"><label class="campo__rotulo" for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ termo }}" placeholder="Nome ou CPF/CNPJ"></div>
+  <div class="campo"><label class="campo__rotulo" for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="">Todos</option>{% for valor, rotulo in tipos %}<option value="{{ valor }}"{% if tipo == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select></div>
+</form>
+
+<section class="cartao">
+  {% if pagina.object_list %}
+  <div class="tabela-wrap">
+    <table class="tabela tabela-responsiva">
+      <thead><tr><th>Nome</th><th>Tipo</th><th>CPF/CNPJ</th><th class="direita">Lançamentos</th><th class="direita">Despesas</th><th class="direita">Receitas</th><th class="acoes"></th></tr></thead>
+      <tbody>
+        {% for c in pagina %}
+        <tr>
+          <td data-rotulo="Nome"><a class="tabela__link{% if not c.ativo %} texto-fraco{% endif %}" href="{% url 'financeiro:contato_editar' c.pk %}">{{ c.nome }}</a>{% if not c.ativo %} <span class="selo">Arquivado</span>{% endif %}{% if c.telefone %}<br><small class="texto-fraco">{{ c.telefone }}</small>{% endif %}</td>
+          <td data-rotulo="Tipo">{{ c.get_tipo_display }}</td>
+          <td data-rotulo="CPF/CNPJ" class="num">{{ c.documento|default:"—" }}</td>
+          <td data-rotulo="Lançamentos" class="direita num"><a href="{% url 'financeiro:lancamento_lista' %}?contato={{ c.pk }}&amp;inicio=2000-01-01&amp;fim=2100-12-31">{{ c.quantidade }}</a></td>
+          <td data-rotulo="Despesas" class="direita num">{{ c.total_despesas|default:0|brl }}</td>
+          <td data-rotulo="Receitas" class="direita num">{{ c.total_receitas|default:0|brl }}</td>
+          <td class="acoes">
+            <form method="post" action="{% url 'financeiro:contato_excluir' c.pk %}" data-confirmar="{% if c.quantidade %}{{ c.nome }} tem lançamentos e será arquivado.{% else %}{{ c.nome }} será excluído.{% endif %}" data-confirmar-titulo="{% if c.quantidade %}Arquivar contato?{% else %}Excluir contato?{% endif %}" data-confirmar-botao="{% if c.quantidade %}Arquivar{% else %}Excluir{% endif %}" data-confirmar-perigo>{% csrf_token %}
+              <button class="btn btn-fantasma btn-icone btn-sm" type="submit" aria-label="Excluir ou arquivar {{ c.nome }}">{% icon "trash-2" %}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/components/paginacao.html" %}
+  {% else %}
+  <div class="vazio"><span class="vazio__icone">{% icon "building-2" "icon-lg" %}</span><p class="vazio__titulo">Nenhum contato encontrado</p><p class="vazio__texto">Contatos também são criados automaticamente ao digitar um fornecedor novo em um lançamento.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

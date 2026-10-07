@@ -1,0 +1,57 @@
+{% extends "core/base.html" %}
+{% block titulo %}Categorias{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Cadastros · Financeiro</span>
+    <h1 class="titulo">Categorias</h1>
+    <p class="subtitulo">Os “tipos de pagamento” da planilha. Categorias com lançamentos não podem ser excluídas — desative as que não usar mais.</p>
+  </div>
+</header>
+
+<div class="grade grade-principal">
+  <div class="grade grade-2" style="align-items:start">
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "trending-down" %} Despesas</h2><span class="texto-pequeno texto-fraco">Total em {{ ano }}</span></div>
+      <ul class="lista cartao__corpo" style="padding-top:4px; padding-bottom:4px">
+        {% for c in despesas %}
+        <li class="lista__item">
+          <span class="lista__corpo"><span class="lista__titulo{% if not c.ativa %} texto-fraco{% endif %}">{{ c.nome }}{% if not c.ativa %} · desativada{% endif %}</span><span class="lista__sub">{{ c.quantidade }} lançamento{{ c.quantidade|pluralize }} em {{ ano }}</span></span>
+          <span class="lista__extra num">{{ c.total|default:0|brl }}</span>
+          <details class="suspenso" data-suspenso><summary class="btn btn-fantasma btn-icone btn-sm" aria-label="Ações">{% icon "ellipsis" %}</summary>
+            <div class="suspenso__painel">
+              <a class="suspenso__item" href="{% url 'financeiro:categoria_editar' c.pk %}">{% icon "pencil" %}Renomear</a>
+              <form method="post" action="{% url 'financeiro:categoria_alternar' c.pk %}">{% csrf_token %}<button class="suspenso__item" type="submit">{% if c.ativa %}{% icon "ban" %}Desativar{% else %}{% icon "rotate-ccw" %}Reativar{% endif %}</button></form>
+            </div>
+          </details>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "trending-up" %} Receitas</h2><span class="texto-pequeno texto-fraco">Total em {{ ano }}</span></div>
+      <ul class="lista cartao__corpo" style="padding-top:4px; padding-bottom:4px">
+        {% for c in receitas %}
+        <li class="lista__item">
+          <span class="lista__corpo"><span class="lista__titulo{% if not c.ativa %} texto-fraco{% endif %}">{{ c.nome }}{% if not c.ativa %} · desativada{% endif %}</span><span class="lista__sub">{{ c.quantidade }} lançamento{{ c.quantidade|pluralize }} em {{ ano }}</span></span>
+          <span class="lista__extra num">{{ c.total|default:0|brl }}</span>
+          <details class="suspenso" data-suspenso><summary class="btn btn-fantasma btn-icone btn-sm" aria-label="Ações">{% icon "ellipsis" %}</summary>
+            <div class="suspenso__painel">
+              <a class="suspenso__item" href="{% url 'financeiro:categoria_editar' c.pk %}">{% icon "pencil" %}Renomear</a>
+              <form method="post" action="{% url 'financeiro:categoria_alternar' c.pk %}">{% csrf_token %}<button class="suspenso__item" type="submit">{% if c.ativa %}{% icon "ban" %}Desativar{% else %}{% icon "rotate-ccw" %}Reativar{% endif %}</button></form>
+            </div>
+          </details>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <form method="post" class="cartao" novalidate>
+    {% csrf_token %}
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Nova categoria</h2></div>
+    <div class="cartao__corpo empilha">{% form_errors form %}{% field form.nome %}{% field form.tipo %}</div>
+    <div class="cartao__rodape"><button class="btn btn-primario" type="submit">{% icon "plus" %}Cadastrar</button></div>
+  </form>
+</div>
+{% endblock %}

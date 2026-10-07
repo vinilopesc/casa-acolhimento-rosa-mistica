@@ -1,0 +1,39 @@
+{% extends "core/base.html" %}
+{% block titulo %}Minha conta{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Minha conta</span>
+    <h1 class="titulo">{{ request.user.nome_exibicao }}</h1>
+    <p class="subtitulo">{{ request.user.funcao_equipe|default:"Equipe" }} · usuário {{ request.user.username }}</p>
+  </div>
+</header>
+
+<div class="grade grade-principal">
+  <form method="post" class="cartao" novalidate>
+    {% csrf_token %}
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Trocar senha</h2></div>
+    <div class="cartao__corpo">
+      {% form_errors form %}
+      <div class="form-grade">
+        {% field form.old_password largo=True %}
+        {% field form.new_password1 %}
+        {% field form.new_password2 %}
+      </div>
+    </div>
+    <div class="cartao__rodape"><button class="btn btn-primario" type="submit">{% icon "key-round" %}Trocar senha</button></div>
+  </form>
+
+  <aside class="cartao">
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Seus acessos</h2></div>
+    <div class="cartao__corpo">
+      <ul class="lista">
+        <li class="lista__item"><span class="lista__icone lista__icone--rosa">{% icon "users" %}</span><span class="lista__corpo"><span class="lista__titulo">Prontuário</span><span class="lista__sub">{% if acesso.prontuario %}Liberado{% else %}Não liberado{% endif %}</span></span></li>
+        <li class="lista__item"><span class="lista__icone lista__icone--ouro">{% icon "wallet" %}</span><span class="lista__corpo"><span class="lista__titulo">Financeiro</span><span class="lista__sub">{% if acesso.financeiro %}Liberado{% else %}Não liberado{% endif %}</span></span></li>
+        <li class="lista__item"><span class="lista__icone">{% icon "shield-check" %}</span><span class="lista__corpo"><span class="lista__titulo">Administração da equipe</span><span class="lista__sub">{% if acesso.administracao %}Liberado{% else %}Somente administradores{% endif %}</span></span></li>
+      </ul>
+      <p class="texto-secundario mt-3">Por segurança, a sessão termina após 2 horas sem uso ou quando o navegador é fechado.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

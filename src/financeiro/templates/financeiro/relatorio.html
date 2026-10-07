@@ -1,0 +1,94 @@
+{% extends "core/base.html" %}
+{% block titulo %}Relatórios financeiros{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Financeiro</span>
+    <h1 class="titulo">Relatórios</h1>
+    <p class="subtitulo">Resumo por categoria (a mesma visão da tabela dinâmica da planilha), por forma de pagamento e por unidade, para prestação de contas.</p>
+  </div>
+  <div class="cabecalho__acoes">
+    <a class="btn btn-secundario" href="{% url 'financeiro:lancamento_exportar' %}?inicio={{ inicio|date:'Y-m-d' }}&amp;fim={{ fim|date:'Y-m-d' }}{% if unidade %}&amp;unidade={{ unidade.pk }}{% endif %}" hx-boost="false">{% icon "download" %}Exportar planilha</a>
+    <button class="btn btn-secundario" type="button" data-imprimir>{% icon "printer" %}Imprimir</button>
+  </div>
+</header>
+
+<form class="cartao filtros" method="get" data-auto-enviar>
+  <div class="campo"><label class="campo__rotulo" for="f-inicio">De</label><input id="f-inicio" type="date" name="inicio" value="{{ inicio|date:'Y-m-d' }}"></div>
+  <div class="campo"><label class="campo__rotulo" for="f-fim">Até</label><input id="f-fim" type="date" name="fim" value="{{ fim|date:'Y-m-d' }}"></div>
+  <div class="campo"><label class="campo__rotulo" for="f-unidade">Unidade</label>
+    <select id="f-unidade" name="unidade"><option value="">Casa e Confeitaria (consolidado)</option>{% for u in unidades %}<option value="{{ u.pk }}"{% if unidade.pk == u.pk %} selected{% endif %}>{{ u.nome }}</option>{% endfor %}</select>
+  </div>
+  <div class="filtros__acoes">
+    <a class="btn btn-fantasma btn-sm" href="?inicio={% now 'Y' %}-01-01&amp;fim={% now 'Y' %}-12-31{% if unidade %}&amp;unidade={{ unidade.pk }}{% endif %}">Este ano</a>
+  </div>
+</form>
+
+<p class="so-impressao mb-3"><strong>{{ nome_instituicao }}</strong> · Relatório financeiro de {{ inicio|date:"d/m/Y" }} a {{ fim|date:"d/m/Y" }} · {% if unidade %}{{ unidade.nome }}{% else %}Consolidado{% endif %}</p>
+
+<section class="kpis kpis--3" aria-label="Totais do período">
+  <div class="kpi"><span class="kpi__rotulo">{% icon "trending-up" %}Receitas</span><span class="kpi__valor kpi__valor--md num">{{ resumo.total_receitas|brl }}</span><span class="kpi__contexto">{{ quantidade }} lançamento{{ quantidade|pluralize }} no período</span></div>
+  <div class="kpi"><span class="kpi__rotulo">{% icon "trending-down" %}Despesas</span><span class="kpi__valor kpi__valor--md num">{{ resumo.total_despesas|brl }}</span><span class="kpi__contexto">{{ resumo.despesas|length }} categoria{{ resumo.despesas|length|pluralize }} com gastos</span></div>
+  <div class="kpi"><span class="kpi__rotulo">{% icon "scale" %}Resultado</span><span class="kpi__valor kpi__valor--md num {{ resumo.resultado|tom }}">{{ resumo.resultado|brl:"sinal" }}</span><span class="kpi__contexto">Receitas − despesas</span></div>
+</section>
+
+{% if por_unidade %}
+<section class="cartao secao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Por unidade</h2></div>
+  <div class="tabela-wrap"><table class="tabela tabela-responsiva">
+    <thead><tr><th>Unidade</th><th class="direita">Receitas</th><th class="direita">Despesas</th><th class="direita">Resultado</th></tr></thead>
+    <tbody>{% for u in por_unidade %}<tr><td data-rotulo="Unidade"><a class="tabela__link" href="?inicio={{ inicio|date:'Y-m-d' }}&amp;fim={{ fim|date:'Y-m-d' }}&amp;unidade={{ u.unidade.pk }}">{{ u.unidade.nome }}</a></td><td data-rotulo="Receitas" class="direita num">{{ u.receitas|brl }}</td><td data-rotulo="Despesas" class="direita num">{{ u.despesas|brl }}</td><td data-rotulo="Resultado" class="direita num forte {{ u.resultado|tom }}">{{ u.resultado|brl:"sinal" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+<div class="grade grade-2 secao">
+  <section class="cartao">
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Despesas por categoria</h2><strong class="num">{{ resumo.total_despesas|brl }}</strong></div>
+    {% if resumo.despesas %}
+    <div class="tabela-wrap"><table class="tabela tabela-compacta">
+      <tbody>{% for l in resumo.despesas %}<tr><td>{{ l.categoria__nome }}<div class="barras__trilho mt-1" style="height:6px"><span class="barras__preenchimento barras__preenchimento--ouro" style="width: {{ l.percentual|stringformat:'.1f' }}%; display:block"></span></div></td><td class="direita num nowrap">{{ l.total|brl }}<br><small class="texto-fraco">{{ l.percentual|pct:1 }}</small></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="cartao__corpo"><p class="texto-secundario">Nenhuma despesa no período.</p></div>{% endif %}
+  </section>
+  <section class="cartao">
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Receitas por categoria</h2><strong class="num">{{ resumo.total_receitas|brl }}</strong></div>
+    {% if resumo.receitas %}
+    <div class="tabela-wrap"><table class="tabela tabela-compacta">
+      <tbody>{% for l in resumo.receitas %}<tr><td>{{ l.categoria__nome }}<div class="barras__trilho mt-1" style="height:6px"><span class="barras__preenchimento barras__preenchimento--salvia" style="width: {{ l.percentual|stringformat:'.1f' }}%; display:block"></span></div></td><td class="direita num nowrap">{{ l.total|brl }}<br><small class="texto-fraco">{{ l.percentual|pct:1 }}</small></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="cartao__corpo"><p class="texto-secundario">Nenhuma receita no período.</p></div>{% endif %}
+  </section>
+</div>
+
+<section class="cartao secao">
+  <div class="cartao__cabecalho">
+    <div><h2 class="titulo-secao">Receitas e despesas por mês</h2><p class="texto-secundario">12 meses até {{ fim|mes_ano }}{% if unidade %} · {{ unidade.nome }}{% endif %}</p></div>
+    <div class="grafico-legenda"><span><i class="serie-receitas"></i>Receitas</span><span><i class="serie-despesas"></i>Despesas</span></div>
+  </div>
+  <div class="cartao__corpo">{% include "financeiro/_grafico_resultado.html" %}</div>
+</section>
+
+<div class="grade grade-2 secao">
+  <section class="cartao">
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Por forma de pagamento</h2></div>
+    {% if formas %}
+    <div class="tabela-wrap"><table class="tabela tabela-compacta">
+      <thead><tr><th>Forma</th><th>Tipo</th><th class="direita">Total</th></tr></thead>
+      <tbody>{% for f in formas %}<tr><td>{{ f.rotulo }}</td><td>{% if f.tipo == "receita" %}Receita{% else %}Despesa{% endif %}</td><td class="direita num">{{ f.total|brl }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="cartao__corpo"><p class="texto-secundario">Sem lançamentos.</p></div>{% endif %}
+  </section>
+  <section class="cartao">
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Pendentes (todas as datas)</h2></div>
+    <div class="tabela-wrap"><table class="tabela tabela-compacta">
+      <thead><tr><th>Lançamento</th><th>Vencimento</th><th class="direita">Valor</th></tr></thead>
+      <tbody>
+        {% for l in a_receber %}<tr><td><span class="selo selo--salvia selo--sem-ponto">A receber</span> <a href="{% url 'financeiro:lancamento_editar' l.pk %}">{{ l.titulo|truncatechars:40 }}</a></td><td class="num">{{ l.vencimento|date:"d/m/Y"|default:"—" }}</td><td class="direita num">{{ l.valor|brl }}</td></tr>{% endfor %}
+        {% for l in a_pagar %}<tr><td><span class="selo selo--{% if l.atrasado %}perigo{% else %}aviso{% endif %} selo--sem-ponto">{% if l.atrasado %}Atrasado{% else %}A pagar{% endif %}</span> <a href="{% url 'financeiro:lancamento_editar' l.pk %}">{{ l.titulo|truncatechars:40 }}</a></td><td class="num">{{ l.vencimento|date:"d/m/Y"|default:"—" }}</td><td class="direita num">{{ l.valor|brl }}</td></tr>{% endfor %}
+        {% if not a_receber and not a_pagar %}<tr><td colspan="3" class="texto-secundario">Nenhum lançamento pendente.</td></tr>{% endif %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

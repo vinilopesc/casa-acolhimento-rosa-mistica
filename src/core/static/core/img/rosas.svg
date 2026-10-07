@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="none">
+  <defs>
+    <g id="rosa">
+      <ellipse cx="0" cy="-22" rx="17" ry="27"/>
+      <ellipse cx="0" cy="-22" rx="17" ry="27" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-22" rx="17" ry="27" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-22" rx="17" ry="27" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-22" rx="17" ry="27" transform="rotate(288)"/>
+      <circle r="13"/>
+      <circle r="6"/>
+    </g>
+  </defs>
+  <path d="M150 112 C 128 170, 96 196, 84 214 M150 112 C 172 170, 204 196, 216 214" stroke="#6f5d7c" stroke-width="1.2" stroke-dasharray="2 5"/>
+  <use href="#rosa" x="150" y="86" fill="#f4eef7" fill-opacity=".1" stroke="#f4eef7" stroke-opacity=".85" stroke-width="1.3"/>
+  <use href="#rosa" x="84" y="208" fill="#c56f91" fill-opacity=".16" stroke="#e7a3bf" stroke-width="1.3"/>
+  <use href="#rosa" x="216" y="208" fill="#d4a64a" fill-opacity=".14" stroke="#e2bd6d" stroke-width="1.3"/>
+</svg>

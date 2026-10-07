@@ -1,0 +1,101 @@
+{% extends "core/base.html" %}
+{% block titulo %}Lançamentos{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Financeiro</span>
+    <h1 class="titulo">Lançamentos</h1>
+    <p class="subtitulo">Receitas e despesas da Casa e da Confeitaria — o controle que antes ficava na planilha.</p>
+  </div>
+  <div class="cabecalho__acoes">
+    <a class="btn btn-secundario" href="{% url 'financeiro:lancamento_exportar' %}?{{ request.GET.urlencode }}" hx-boost="false">{% icon "download" %}Exportar planilha</a>
+    <a class="btn btn-secundario" href="{% url 'financeiro:lancamento_novo' %}?tipo=receita">{% icon "trending-up" %}Receita</a>
+    <a class="btn btn-primario" href="{% url 'financeiro:lancamento_novo' %}?tipo=despesa">{% icon "trending-down" %}Despesa</a>
+  </div>
+</header>
+
+<form class="cartao filtros" method="get" data-auto-enviar>
+  {% if contato_filtro %}<input type="hidden" name="contato" value="{{ contato_filtro.pk }}">{% endif %}
+  <div class="campo"><label class="campo__rotulo" for="f-inicio">De</label><input id="f-inicio" type="date" name="inicio" value="{{ filtros.inicio|date:'Y-m-d' }}"></div>
+  <div class="campo"><label class="campo__rotulo" for="f-fim">Até</label><input id="f-fim" type="date" name="fim" value="{{ filtros.fim|date:'Y-m-d' }}"></div>
+  <div class="campo"><label class="campo__rotulo" for="f-tipo">Tipo</label>
+    <select id="f-tipo" name="tipo"><option value="">Receitas e despesas</option><option value="receita"{% if filtros.tipo == "receita" %} selected{% endif %}>Receitas</option><option value="despesa"{% if filtros.tipo == "despesa" %} selected{% endif %}>Despesas</option></select>
+  </div>
+  <div class="campo"><label class="campo__rotulo" for="f-unidade">Unidade</label>
+    <select id="f-unidade" name="unidade"><option value="">Todas</option>{% for u in unidades %}<option value="{{ u.pk }}"{% if filtros.unidade == u.pk %} selected{% endif %}>{{ u.nome }}</option>{% endfor %}</select>
+  </div>
+  <div class="campo"><label class="campo__rotulo" for="f-categoria">Categoria</label>
+    <select id="f-categoria" name="categoria"><option value="">Todas</option>
+      <optgroup label="Receitas">{% for c in categorias %}{% if c.tipo == "receita" %}<option value="{{ c.pk }}"{% if filtros.categoria == c.pk %} selected{% endif %}>{{ c.nome }}</option>{% endif %}{% endfor %}</optgroup>
+      <optgroup label="Despesas">{% for c in categorias %}{% if c.tipo == "despesa" %}<option value="{{ c.pk }}"{% if filtros.categoria == c.pk %} selected{% endif %}>{{ c.nome }}</option>{% endif %}{% endfor %}</optgroup>
+    </select>
+  </div>
+  <div class="campo"><label class="campo__rotulo" for="f-situacao">Situação</label>
+    <select id="f-situacao" name="situacao"><option value="">Todas</option><option value="pago"{% if filtros.situacao == "pago" %} selected{% endif %}>Pago/recebido</option><option value="pendente"{% if filtros.situacao == "pendente" %} selected{% endif %}>Pendente</option><option value="atrasado"{% if filtros.situacao == "atrasado" %} selected{% endif %}>Atrasado</option></select>
+  </div>
+  <div class="campo filtros__busca"><label class="campo__rotulo" for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Descrição, fornecedor, categoria"></div>
+</form>
+
+{% if contato_filtro %}<div class="aviso aviso--info mb-3">{% icon "filter" %}<div>Mostrando lançamentos de <strong style="display:inline">{{ contato_filtro.nome }}</strong>. <a href="{% url 'financeiro:lancamento_lista' %}">Limpar filtro</a></div></div>{% endif %}
+
+<section class="kpis kpis--3 mb-3" aria-label="Totais do filtro">
+  <div class="kpi" style="min-height:auto"><span class="kpi__rotulo">{% icon "trending-up" %}Receitas</span><span class="kpi__valor kpi__valor--md num">{{ totais.receitas|brl }}</span></div>
+  <div class="kpi" style="min-height:auto"><span class="kpi__rotulo">{% icon "trending-down" %}Despesas</span><span class="kpi__valor kpi__valor--md num">{{ totais.despesas|brl }}</span></div>
+  <div class="kpi" style="min-height:auto"><span class="kpi__rotulo">{% icon "scale" %}Resultado</span><span class="kpi__valor kpi__valor--md num {{ totais.resultado|tom }}">{{ totais.resultado|brl:"sinal" }}</span></div>
+</section>
+
+<section class="cartao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha">
+    <h2 class="titulo-secao">{{ quantidade }} lançamento{{ quantidade|pluralize }}</h2>
+    <span class="texto-secundario">{{ filtros.inicio|date:"d/m/Y" }} a {{ filtros.fim|date:"d/m/Y" }}</span>
+  </div>
+  {% if pagina.object_list %}
+  <div class="tabela-wrap">
+    <table class="tabela tabela-responsiva">
+      <thead><tr><th>Data</th><th>Lançamento</th><th>Unidade</th><th>Forma</th><th>Situação</th><th class="direita">Valor</th><th class="acoes"><span class="sr-only">Ações</span></th></tr></thead>
+      <tbody>
+        {% for l in pagina %}
+        <tr>
+          <td data-rotulo="Data" class="num nowrap">{{ l.data|date:"d/m/Y" }}</td>
+          <td data-rotulo="Lançamento">
+            <a class="tabela__link" href="{% url 'financeiro:lancamento_editar' l.pk %}">{{ l.titulo }}</a>
+            <br><small class="texto-fraco">{{ l.categoria.nome }}{% if l.contato and l.descricao %} · {{ l.contato.nome }}{% endif %}{% if l.n_movimentos %} · {% icon "landmark" "icon-sm" %} conciliado{% endif %}</small>
+          </td>
+          <td data-rotulo="Unidade" class="so-desktop"><span class="selo selo--{% if l.unidade.cor == 'berinjela' %}escuro{% else %}{{ l.unidade.cor }}{% endif %} selo--sem-ponto">{{ l.unidade.nome }}</span></td>
+          <td data-rotulo="Forma" class="so-desktop">{{ l.get_forma_pagamento_display|default:"—" }}</td>
+          <td data-rotulo="Situação">{% if l.situacao == "pago" %}<span class="selo selo--salvia">{% if l.tipo == "receita" %}Recebido{% else %}Pago{% endif %}</span>{% elif l.atrasado %}<span class="selo selo--perigo">Atrasado</span>{% else %}<span class="selo selo--aviso">{% if l.tipo == "receita" %}A receber{% else %}A pagar{% endif %}</span>{% endif %}</td>
+          <td data-rotulo="Valor" class="direita num forte {% if l.tipo == 'receita' %}valor-positivo{% else %}valor-negativo{% endif %}">{% if l.tipo == "receita" %}+{% else %}−{% endif %}{{ l.valor|brl }}</td>
+          <td class="acoes">
+            <details class="suspenso" data-suspenso>
+              <summary class="btn btn-fantasma btn-icone btn-sm" aria-label="Ações do lançamento">{% icon "ellipsis" %}</summary>
+              <div class="suspenso__painel">
+                <a class="suspenso__item" href="{% url 'financeiro:lancamento_editar' l.pk %}">{% icon "pencil" %}Editar</a>
+                {% if l.situacao == "pendente" %}
+                <form method="post" action="{% url 'financeiro:lancamento_pagar' l.pk %}">{% csrf_token %}<input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+                  <button class="suspenso__item" type="submit">{% icon "check" %}Marcar como {% if l.tipo == "receita" %}recebido{% else %}pago{% endif %} hoje</button>
+                </form>
+                {% endif %}
+                <a class="suspenso__item" href="{% url 'financeiro:lancamento_novo' %}?duplicar={{ l.pk }}">{% icon "copy" %}Repetir no mês seguinte</a>
+                <div class="suspenso__separador"></div>
+                <form method="post" action="{% url 'financeiro:lancamento_excluir' l.pk %}" data-confirmar="O lançamento “{{ l.titulo|truncatechars:60 }}” de {{ l.valor|brl }} será excluído. A exclusão fica registrada na trilha de auditoria." data-confirmar-titulo="Excluir lançamento?" data-confirmar-botao="Excluir" data-confirmar-perigo>{% csrf_token %}
+                  <button class="suspenso__item suspenso__item--perigo" type="submit">{% icon "trash-2" %}Excluir</button>
+                </form>
+              </div>
+            </details>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/components/paginacao.html" %}
+  {% else %}
+  <div class="vazio">
+    <span class="vazio__icone">{% icon "arrow-left-right" "icon-lg" %}</span>
+    <p class="vazio__titulo">Nenhum lançamento neste filtro</p>
+    <p class="vazio__texto">Altere o período ou os filtros, registre um lançamento ou crie lançamentos a partir do extrato na conciliação bancária.</p>
+    <div class="linha-flex"><a class="btn btn-secundario" href="{% url 'financeiro:conciliacao' %}">{% icon "landmark" %}Conciliação</a><a class="btn btn-primario" href="{% url 'financeiro:lancamento_novo' %}?tipo=despesa">{% icon "plus" %}Novo lançamento</a></div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

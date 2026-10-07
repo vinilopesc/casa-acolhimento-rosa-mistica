@@ -1,0 +1,159 @@
+{% extends "core/base.html" %}
+{% block titulo %}Ajuda{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Ajuda</span>
+    <h1 class="titulo">Como usar o sistema</h1>
+    <p class="subtitulo">Guia rápido para o dia a dia da equipe. Cada pessoa entra com a própria conta: assim o sistema registra quem fez cada alteração.</p>
+  </div>
+  <div class="cabecalho__acoes"><button class="btn btn-secundario" type="button" data-imprimir>{% icon "printer" %}Imprimir guia</button></div>
+</header>
+
+<div class="grade grade-principal">
+  <div class="pilha ajuda">
+    <section class="cartao" id="acesso">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "lock" %} Entrar e sair com segurança</h2></div>
+      <div class="cartao__corpo">
+        <ul>
+          <li>Troque a senha inicial em <a href="{% url 'minha_conta' %}">Minha conta</a> (clique no seu nome, no rodapé do menu).</li>
+          <li>Depois de 5 senhas erradas, a conta fica pausada por 15 minutos.</li>
+          <li>A sessão termina após 2 horas sem uso ou ao fechar o navegador. Em computador compartilhado, use <strong>Sair do sistema</strong>.</li>
+          <li>Atalho: aperte <kbd>/</kbd> em qualquer tela para buscar uma acolhida pelo nome ou pelo número do prontuário.</li>
+        </ul>
+      </div>
+    </section>
+
+    {% if acesso.prontuario %}
+    <section class="cartao" id="cadastro">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "user-plus" %} Cadastrar uma acolhida</h2></div>
+      <div class="cartao__corpo">
+        <ol>
+          <li><strong>Antes, procure pelo nome.</strong> Se ela já passou pela Casa, não crie outro prontuário: abra o existente e use <strong>Registrar retorno</strong>. O sistema também avisa quando encontra nomes parecidos.</li>
+          <li>Em <a href="{% url 'prontuario:acolhida_nova' %}">Cadastrar acolhida</a>, preencha a identificação, a entrada e o histórico inicial. Para abrir, bastam a <strong>data de entrada</strong> e o <strong>relato da assistente social</strong>; o resto pode ser completado depois.</li>
+          <li>Sem a data de nascimento, informe só a idade.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="cartao" id="prontuario">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "file-text" %} O prontuário</h2></div>
+      <div class="cartao__corpo">
+        <p>No topo fica o <strong>fio da trajetória</strong>: cada passagem pela Casa é um trecho entre a entrada (círculo cheio) e a saída (círculo vazado); o círculo dourado é hoje.</p>
+        <div class="tabela-wrap mt-2"><table class="tabela tabela-compacta">
+          <tbody>
+            <tr><td class="forte nowrap">Resumo</td><td>Visão geral, situação atual, projeto de vida e últimos registros.</td></tr>
+            <tr><td class="forte nowrap">Histórico inicial</td><td>Relato completo; use <em>Atualizar</em> quando a situação mudar. A versão anterior fica guardada.</td></tr>
+            <tr><td class="forte nowrap">Acolhimentos</td><td>Todas as passagens. Datas e motivos podem ser corrigidos pelo menu “…”.</td></tr>
+            <tr><td class="forte nowrap">Projeto de vida</td><td>Objetivos combinados com a acolhida.</td></tr>
+            <tr><td class="forte nowrap">Relatórios</td><td>Relatórios mensais, um por mês.</td></tr>
+            <tr><td class="forte nowrap">Alterações</td><td>Tudo que mudou: quem, quando, antes e depois. Não pode ser apagado.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="mt-2"><strong>Imprimir</strong> gera a versão em folha A4 (ou PDF, escolhendo “Salvar como PDF”). A impressão fica registrada.</p>
+      </div>
+    </section>
+
+    <section class="cartao" id="saida">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "door-closed" %} Saída e retorno</h2></div>
+      <div class="cartao__corpo">
+        <ul>
+          <li><strong>Saída:</strong> no prontuário, <em>Registrar saída</em> → data, um ou mais motivos e observações. Encerra o acolhimento.</li>
+          <li><strong>Errou algum dado?</strong> Aba Acolhimentos, menu “…” → <em>Corrigir saída</em>. Saída registrada na pessoa errada: uma administradora pode <em>Desfazer saída</em>.</li>
+          <li><strong>Retorno:</strong> no prontuário de quem saiu, <em>Registrar retorno</em> abre um novo acolhimento; as passagens anteriores continuam guardadas.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="cartao" id="relatorios">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "notebook-pen" %} Relatórios mensais e projeto de vida</h2></div>
+      <div class="cartao__corpo">
+        <ul>
+          <li>No prontuário, <em>Novo relatório</em>. Só o resumo é obrigatório; o relatório do mês anterior aparece ao lado. Para corrigir, abra o relatório → <em>Corrigir</em>: a versão anterior é preservada.</li>
+          <li>Em <a href="{% url 'prontuario:relatorio_lista' %}?pendentes=1">Relatórios do mês</a> você vê quem ainda está sem relatório. O número dourado no menu mostra quantos faltam.</li>
+          <li>No projeto de vida, escreva cada objetivo e clique em <em>Adicionar</em>. Ao alcançá-lo, <em>Concluir</em>. Objetivo concluído não reabre: se surgir nova necessidade, crie outro.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="cartao" id="indicadores">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "chart-pie" %} Indicadores e exportações</h2></div>
+      <div class="cartao__corpo">
+        <p>Em <a href="{% url 'prontuario:indicadores' %}">Indicadores</a>, escolha o período e, se quiser, uma acolhida. Cada número diz se conta <strong>acolhidas</strong> (pessoas) ou <strong>acolhimentos</strong> (passagens). As listas e relatórios têm <em>Exportar planilha</em>; toda exportação fica registrada.</p>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if acesso.financeiro %}
+    <section class="cartao" id="lancamentos">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "arrow-left-right" %} Lançamentos</h2></div>
+      <div class="cartao__corpo">
+        <ul>
+          <li><strong>Novo → Despesa</strong> (ou Receita): valor, data, categoria, unidade (Casa ou Confeitaria), fornecedor e forma de pagamento.</li>
+          <li><strong>Pago/Recebido</strong> quando já aconteceu; <strong>A pagar/A receber</strong> para contas futuras ou vendas fiado, com vencimento.</li>
+          <li>O fornecedor digitado pela primeira vez é cadastrado automaticamente. <em>Repetir no mês seguinte</em> (menu “…”) copia contas mensais como luz e internet.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="cartao" id="conciliacao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "landmark" %} Conciliação bancária</h2></div>
+      <div class="cartao__corpo">
+        <ol>
+          <li>Baixe o extrato do Sicoob (planilha .xlsx no layout de set/2026 ou arquivo .ofx do internet banking) e use <a href="{% url 'financeiro:extrato_importar' %}">Importar extrato</a>. O sistema confere o saldo final com o do banco e não duplica o que já foi importado.</li>
+          <li>Para cada movimento pendente: clique na <strong>sugestão</strong> (lançamento de mesmo valor), <strong>crie o lançamento</strong> a partir do extrato ou <strong>ignore</strong> o que não é receita nem despesa (transferência entre contas próprias, estorno).</li>
+          <li>Vendas recebidas em vários PIX: filtre pelo dia, marque todos e vincule à venda já lançada. Se a venda foi maior (parte em dinheiro), a diferença vira um lançamento separado, fora do banco.</li>
+          <li><em>Conciliar automaticamente</em> resolve de uma vez os casos com um único lançamento correspondente.</li>
+        </ol>
+        <p class="texto-secundario">Com tudo conciliado, o saldo no sistema fica igual ao saldo do banco.</p>
+      </div>
+    </section>
+
+    <section class="cartao" id="folha">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "hand-coins" %} Folha e relatórios financeiros</h2></div>
+      <div class="cartao__corpo">
+        <ul>
+          <li>Em <a href="{% url 'financeiro:folha' %}">Folha de pagamento</a>, cadastre cada colaborador(a) com o salário-base. O custo com encargos segue a fórmula da planilha FOPAG; <em>Gerar folha do mês</em> cria um lançamento a pagar por pessoa, sem duplicar.</li>
+          <li>Em <a href="{% url 'financeiro:relatorio' %}">Relatórios</a>: resumo por categoria (como a tabela dinâmica da planilha), por unidade e por forma de pagamento. <em>Exportar planilha</em> gera o arquivo no formato da planilha de controle.</li>
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if acesso.administracao %}
+    <section class="cartao" id="administracao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{% icon "shield-check" %} Administração</h2></div>
+      <div class="cartao__corpo">
+        <ul>
+          <li><a href="{% url 'equipe:lista' %}">Equipe</a>: crie contas, defina função e módulos (prontuário, financeiro), redefina senhas e desative quem saiu. Os registros feitos pela pessoa continuam preservados.</li>
+          <li><a href="{% url 'equipe:acessos' %}">Registro de acessos</a>: entradas, tentativas recusadas, consultas e impressões de prontuários, exportações e mudanças na equipe.</li>
+          <li>Só administradoras marcam projeto de vida como completo, desfazem saídas e alteram os parâmetros da folha.</li>
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="cartao nao-imprimir" style="position:sticky; top:84px">
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Neste guia</h2></div>
+    <nav class="cartao__corpo" aria-label="Seções da ajuda">
+      <ul class="lista">
+        <li><a class="lista__item" href="#acesso">Entrar e sair</a></li>
+        {% if acesso.prontuario %}
+        <li><a class="lista__item" href="#cadastro">Cadastrar uma acolhida</a></li>
+        <li><a class="lista__item" href="#prontuario">O prontuário</a></li>
+        <li><a class="lista__item" href="#saida">Saída e retorno</a></li>
+        <li><a class="lista__item" href="#relatorios">Relatórios e projeto de vida</a></li>
+        <li><a class="lista__item" href="#indicadores">Indicadores</a></li>
+        {% endif %}
+        {% if acesso.financeiro %}
+        <li><a class="lista__item" href="#lancamentos">Lançamentos</a></li>
+        <li><a class="lista__item" href="#conciliacao">Conciliação bancária</a></li>
+        <li><a class="lista__item" href="#folha">Folha e relatórios</a></li>
+        {% endif %}
+        {% if acesso.administracao %}<li><a class="lista__item" href="#administracao">Administração</a></li>{% endif %}
+      </ul>
+    </nav>
+  </aside>
+</div>
+{% endblock %}

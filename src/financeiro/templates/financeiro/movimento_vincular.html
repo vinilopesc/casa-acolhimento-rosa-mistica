@@ -1,0 +1,55 @@
+{% extends "core/base.html" %}
+{% block titulo %}Vincular a lançamento{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'financeiro:conciliacao' %}?conta={{ movimentos.0.conta_id }}">{% icon "arrow-left" %}Conciliação bancária</a>
+    <span class="sobretitulo">Conciliação</span>
+    <h1 class="titulo">Vincular a {% if tipo == "receita" %}uma receita{% else %}uma despesa{% endif %} existente</h1>
+    <p class="subtitulo">Escolha o lançamento que corresponde a {% if movimentos|length > 1 %}estes movimentos{% else %}este movimento{% endif %}. Os mais próximos em valor e data aparecem primeiro.</p>
+  </div>
+</header>
+<div class="grade grade-principal">
+  <section class="cartao">
+    <form method="post" class="filtros" style="margin:0; border-bottom:1px solid var(--linha)">
+      {% csrf_token %}
+      {% for m in movimentos %}<input type="hidden" name="movimentos" value="{{ m.pk }}">{% endfor %}
+      <div class="campo filtros__busca"><label class="campo__rotulo" for="busca-lanc">Buscar lançamento</label><input id="busca-lanc" type="search" name="q" value="{{ termo }}" placeholder="Descrição, fornecedor ou categoria (qualquer data)"></div>
+      <div class="filtros__acoes"><button class="btn btn-secundario btn-sm" type="submit">{% icon "search" %}Buscar</button></div>
+    </form>
+    {% if candidatos %}
+    <form method="post" action="{% url 'financeiro:movimento_vincular' %}">
+      {% csrf_token %}
+      {% for m in movimentos %}<input type="hidden" name="movimentos" value="{{ m.pk }}">{% endfor %}
+      <div class="tabela-wrap">
+        <table class="tabela tabela-responsiva">
+          <thead><tr><th>Data</th><th>Lançamento</th><th class="direita">Valor</th><th class="acoes"></th></tr></thead>
+          <tbody>
+            {% for l in candidatos %}
+            <tr>
+              <td data-rotulo="Data" class="num nowrap">{{ l.data|date:"d/m/Y" }}</td>
+              <td data-rotulo="Lançamento"><strong style="font-weight:600">{{ l.titulo }}</strong><br><small class="texto-fraco">{{ l.categoria.nome }} · {{ l.unidade.nome }} · {{ l.get_situacao_display }}{% if l.vinculos %} · já tem {{ l.vinculos }} movimento(s){% endif %}</small></td>
+              <td data-rotulo="Valor" class="direita num forte{% if l.valor == total %} valor-positivo{% endif %}">{{ l.valor|brl }}<br><small class="texto-fraco" style="font-weight:500">{% if l.valor == total %}valor igual{% elif l.valor > total %}{{ l.valor|sub:total|brl }} a mais{% else %}{{ total|sub:l.valor|brl }} a menos{% endif %}</small></td>
+              <td class="acoes"><button class="btn btn-primario btn-sm" type="submit" name="lancamento" value="{{ l.pk }}">{% icon "link" %}Vincular</button></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="cartao__corpo" style="border-top:1px solid var(--linha)">
+        <div class="campo campo--check">
+          <input type="checkbox" name="separar_diferenca" value="1" id="separar-diferenca" checked>
+          <div>
+            <label class="campo__rotulo" for="separar-diferenca">Separar a diferença quando o lançamento for maior que os movimentos</label>
+            <div class="campo__ajuda">Ex.: venda de R$ 2.097,00 recebida parte em PIX e parte em dinheiro — só o que entrou no banco fica na conta; o restante vira um lançamento separado, sem conta bancária. Assim o saldo do sistema continua igual ao do banco.</div>
+          </div>
+        </div>
+      </div>
+    </form>
+    {% else %}
+    <div class="vazio vazio--compacto"><p class="vazio__titulo">Nenhum lançamento encontrado</p><p class="vazio__texto">Busque pela descrição ou volte e crie o lançamento a partir do extrato.</p></div>
+    {% endif %}
+  </section>
+  {% include "financeiro/_movimentos_selecionados.html" %}
+</div>
+{% endblock %}

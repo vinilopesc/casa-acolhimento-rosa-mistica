@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% block titulo %}Redefinir senha{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'equipe:lista' %}">{% icon "arrow-left" %}Equipe</a>
+    <span class="sobretitulo">Administração</span>
+    <h1 class="titulo">Redefinir senha</h1>
+    <p class="subtitulo">Nova senha para {{ usuario.nome_exibicao }} ({{ usuario.username }}). A senha anterior deixa de funcionar imediatamente.</p>
+  </div>
+</header>
+<form method="post" class="cartao" novalidate style="max-width: 640px">
+  {% csrf_token %}
+  <div class="cartao__corpo">
+    {% form_errors form %}
+    <div class="form-grade">
+      {% field form.senha %}
+      {% field form.confirmacao %}
+    </div>
+  </div>
+  <div class="cartao__rodape">
+    <a class="btn btn-fantasma" href="{% url 'equipe:lista' %}">Cancelar</a>
+    <button class="btn btn-primario" type="submit">{% icon "key-round" %}Redefinir senha</button>
+  </div>
+</form>
+{% endblock %}

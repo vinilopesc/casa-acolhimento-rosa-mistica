@@ -1,0 +1,51 @@
+<section class="cartao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha">
+    <div>
+      <h2 class="titulo-secao">Histórico de alterações</h2>
+      <p class="texto-secundario">Cada registro mostra quando ocorreu, quem fez e os valores anterior e novo. O histórico não pode ser editado nem apagado.</p>
+    </div>
+  </div>
+  <div class="cartao__corpo">
+    {% if pagina.object_list %}
+    <ol class="linha-tempo">
+      {% for item in pagina.object_list %}
+      <li class="linha-tempo__item">
+        <span class="linha-tempo__marca">{% icon item.icone %}</span>
+        <div>
+          <div class="linha-tempo__cabecalho">
+            <strong>{{ item.titulo }} {% if item.criacao %}registrado{% else %}alterado{% endif %}</strong>
+            <span>{{ item.ocorrido_em|date:"d/m/Y \à\s H:i" }} · {{ item.usuario.nome_exibicao }}{% if item.usuario.funcao_equipe %} ({{ item.usuario.funcao_equipe }}){% endif %}</span>
+          </div>
+          {% if item.linhas %}
+          <details{% if not item.criacao %} open{% endif %}>
+            <summary class="texto-secundario" style="cursor:pointer; margin-top:4px">{% if item.criacao %}Ver dados registrados ({{ item.linhas|length }}){% else %}{{ item.linhas|length }} campo{{ item.linhas|length|pluralize }} alterado{{ item.linhas|length|pluralize }}{% endif %}</summary>
+            {% if item.criacao %}
+            <div class="diferencas diferencas--criacao">
+              {% for linha in item.linhas %}
+              <div class="diferencas__linha"><div class="diferencas__campo">{{ linha.campo }}</div><div>{{ linha.depois|truncatechars:600 }}</div></div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div class="diferencas">
+              <div class="diferencas__linha diferencas__cabeca"><div>Campo</div><div>Antes</div><div>Depois</div></div>
+              {% for linha in item.linhas %}
+              <div class="diferencas__linha">
+                <div class="diferencas__campo">{{ linha.campo }}</div>
+                <div class="diferencas__antes">{{ linha.antes|truncatechars:600 }}</div>
+                <div class="diferencas__depois">{{ linha.depois|truncatechars:600 }}</div>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </details>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="vazio vazio--compacto"><p class="vazio__titulo">Sem alterações registradas</p></div>
+    {% endif %}
+  </div>
+  {% include "core/components/paginacao.html" %}
+</section>

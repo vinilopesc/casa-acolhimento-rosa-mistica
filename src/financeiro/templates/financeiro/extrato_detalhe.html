@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% block titulo %}Extrato importado{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'financeiro:extrato_importar' %}">{% icon "arrow-left" %}Importar extrato</a>
+    <span class="sobretitulo">{{ importacao.conta.nome }}</span>
+    <h1 class="titulo">Extrato de {{ importacao.periodo_inicio|date:"d/m" }} a {{ importacao.periodo_fim|date:"d/m/Y" }}</h1>
+    <p class="subtitulo">{{ importacao.arquivo_nome }} · importado em {{ importacao.importado_em|date:"d/m/Y H:i" }} por {{ importacao.importado_por.nome_exibicao }}</p>
+  </div>
+  <div class="cabecalho__acoes"><a class="btn btn-primario" href="{% url 'financeiro:conciliacao' %}?conta={{ importacao.conta_id }}">{% icon "landmark" %}Conciliar movimentos</a></div>
+</header>
+
+<section class="kpis">
+  <div class="kpi"><span class="kpi__rotulo">{% icon "file-spreadsheet" %}Movimentos no arquivo</span><span class="kpi__valor num">{{ importacao.movimentos_lidos }}</span><span class="kpi__contexto">{{ importacao.movimentos_novos }} novos · {{ importacao.movimentos_repetidos }} já existiam</span></div>
+  <div class="kpi"><span class="kpi__rotulo">{% icon "arrow-down-left" %}Créditos</span><span class="kpi__valor kpi__valor--md num">{{ importacao.total_creditos|brl }}</span></div>
+  <div class="kpi"><span class="kpi__rotulo">{% icon "arrow-up-right" %}Débitos</span><span class="kpi__valor kpi__valor--md num">{{ importacao.total_debitos|brl }}</span></div>
+  <div class="kpi"><span class="kpi__rotulo">{% icon "hourglass" %}Na conciliação</span><span class="kpi__valor num">{{ situacoes.pendente|default:0 }}</span><span class="kpi__contexto">pendentes · {{ situacoes.conciliado|default:0 }} conciliados · {{ situacoes.ignorado|default:0 }} ignorados</span></div>
+</section>
+
+<section class="cartao secao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha"><div><h2 class="titulo-secao">Conferência do saldo</h2><p class="texto-secundario">Saldo anterior + créditos − débitos deve resultar no saldo final informado pelo banco.</p></div>
+    {% if importacao.diferenca_saldo is None %}<span class="selo">Sem saldo para conferir</span>{% elif importacao.diferenca_saldo == 0 %}<span class="selo selo--salvia">{% icon "check" "icon-sm" %}Confere ao centavo</span>{% else %}<span class="selo selo--perigo">Diferença de {{ importacao.diferenca_saldo|brl }}</span>{% endif %}
+  </div>
+  <div class="cartao__corpo">
+    <dl class="dados dados--3" style="max-width:820px">
+      <div><dt>Saldo anterior</dt><dd class="forte num">{{ importacao.saldo_anterior|brl }}</dd></div>
+      <div><dt>(+) Créditos</dt><dd class="forte num">{{ importacao.total_creditos|brl }}</dd></div>
+      <div><dt>(−) Débitos</dt><dd class="forte num">{{ importacao.total_debitos|brl }}</dd></div>
+      <div><dt>(=) Saldo final calculado</dt><dd class="forte num">{{ importacao.saldo_final_calculado|brl }}</dd></div>
+      <div><dt>Saldo final informado pelo banco</dt><dd class="forte num">{{ importacao.saldo_final_informado|brl }}</dd></div>
+      <div><dt>Diferença</dt><dd class="forte num {% if importacao.diferenca_saldo %}valor-negativo{% endif %}">{{ importacao.diferenca_saldo|brl }}</dd></div>
+    </dl>
+  </div>
+</section>
+{% endblock %}

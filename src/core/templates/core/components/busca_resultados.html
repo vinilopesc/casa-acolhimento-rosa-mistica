@@ -1,0 +1,4 @@
+{% if termo %}{% for acolhida in resultados %}<a class="busca__item" role="option" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}">
+  <span class="avatar avatar--sm avatar--claro">{{ acolhida.nome_exibicao|iniciais }}</span>
+  <span><strong>{{ acolhida.nome_exibicao }}</strong><small>{{ acolhida.pk|id_publico }}{% if acolhida.nome_social %} · {{ acolhida.nome_completo }}{% endif %} · {% if acolhida.entrada_aberta %}Acolhida desde {{ acolhida.entrada_aberta|date:"d/m/Y" }}{% else %}Sem acolhimento aberto{% endif %}</small></span>
+</a>{% empty %}<div class="busca__vazio">Nenhuma acolhida encontrada para “{{ termo }}”. <a href="{% url 'prontuario:acolhida_nova' %}?nome={{ termo|urlencode }}">Cadastrar nova acolhida</a></div>{% endfor %}{% endif %}

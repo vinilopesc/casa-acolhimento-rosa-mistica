@@ -1,0 +1,69 @@
+{% extends "core/base.html" %}
+{% block titulo %}Relatório de {{ relatorio.mes|mes_ano }} · {{ relatorio.acolhida.nome_exibicao }}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'prontuario:acolhida_detalhe' relatorio.acolhida_id %}?aba=relatorios">{% icon "arrow-left" %}Prontuário {{ relatorio.acolhida_id|id_publico }}</a>
+    <span class="sobretitulo">Relatório mensal · {{ relatorio.acolhida.nome_exibicao }}</span>
+    <h1 class="titulo">{{ relatorio.mes|mes_ano|capfirst }}</h1>
+    <p class="subtitulo">Versão {{ relatorio.versao }} · registrado por {{ relatorio.criado_por.nome_exibicao }} em {{ relatorio.criado_em|date:"d/m/Y" }}{% if relatorio.versao > 1 %} · última correção por {{ relatorio.atualizado_por.nome_exibicao }} em {{ relatorio.atualizado_em|date:"d/m/Y H:i" }}{% endif %}</p>
+  </div>
+  <div class="cabecalho__acoes">
+    <button class="btn btn-secundario" type="button" data-imprimir>{% icon "printer" %}Imprimir</button>
+    <a class="btn btn-primario" href="{% url 'prontuario:relatorio_editar' relatorio.pk %}">{% icon "pencil" %}Corrigir</a>
+  </div>
+</header>
+
+<div class="so-impressao mb-3"><strong>{{ nome_instituicao }}</strong> · Relatório mensal de {{ relatorio.acolhida.nome_completo }} ({{ relatorio.acolhida_id|id_publico }})</div>
+
+<div class="grade grade-principal">
+  <article class="cartao">
+    <div class="cartao__corpo empilha">
+      <div><h2 class="sobretitulo">Acompanhamento realizado</h2><p class="texto-longo{% if not relatorio.acompanhamento_realizado %} texto-longo--vazio{% endif %}">{{ relatorio.acompanhamento_realizado|default:"Não informado." }}</p></div>
+      <hr>
+      <div><h2 class="sobretitulo">Encaminhamentos</h2><p class="texto-longo{% if not relatorio.encaminhamentos %} texto-longo--vazio{% endif %}">{{ relatorio.encaminhamentos|default:"Nenhum encaminhamento registrado." }}</p></div>
+      <hr>
+      <div><h2 class="sobretitulo">Resumo</h2><p class="texto-longo">{{ relatorio.resumo }}</p></div>
+    </div>
+  </article>
+
+  <aside class="pilha nao-imprimir">
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Acolhimento do mês</h2></div>
+      <div class="cartao__corpo">
+        {% if relatorio.acolhimento %}
+        <p class="texto-secundario">Acolhimento #{{ relatorio.acolhimento.pk }}: entrada em {{ relatorio.acolhimento.data_entrada|date:"d/m/Y" }}{% if relatorio.acolhimento.data_saida %}, saída em {{ relatorio.acolhimento.data_saida|date:"d/m/Y" }}{% else %}, em andamento{% endif %}.</p>
+        {% else %}
+        <p class="texto-secundario">Nenhum acolhimento estava ativo neste mês.</p>
+        {% endif %}
+      </div>
+    </section>
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><div><h2 class="titulo-secao">Histórico de correções</h2><p class="texto-secundario">Cada correção preserva os valores anterior e novo.</p></div></div>
+      <div class="cartao__corpo">
+        {% if versoes %}
+        <ol class="linha-tempo">
+          {% for versao in versoes %}
+          <li class="linha-tempo__item">
+            <span class="linha-tempo__marca">{% icon "file-clock" %}</span>
+            <div>
+              <div class="linha-tempo__cabecalho"><strong>Versão {{ versao.numero }}</strong><span>{{ versao.alterado_em|date:"d/m/Y H:i" }} · {{ versao.alterado_por.nome_exibicao }}</span></div>
+              <details><summary class="texto-secundario" style="cursor:pointer">Ver o que mudou</summary>
+                <div class="diferencas">
+                  {% for campo, valor in versao.valores_novos.items %}{% if valor != versao.valores_anteriores|get_item:campo %}
+                  <div class="diferencas__linha"><div class="diferencas__campo">{{ campo }}</div><div class="diferencas__antes">{{ versao.valores_anteriores|get_item:campo|default:"—"|truncatechars:400 }}</div><div class="diferencas__depois">{{ valor|default:"—"|truncatechars:400 }}</div></div>
+                  {% endif %}{% endfor %}
+                </div>
+              </details>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}
+        <p class="texto-secundario">Nenhuma correção. Este é o texto original.</p>
+        {% endif %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

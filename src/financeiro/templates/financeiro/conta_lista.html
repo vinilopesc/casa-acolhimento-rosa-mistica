@@ -1,0 +1,53 @@
+{% extends "core/base.html" %}
+{% block titulo %}Contas e caixa{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Cadastros · Financeiro</span>
+    <h1 class="titulo">Contas e caixa</h1>
+    <p class="subtitulo">O saldo de cada conta parte do saldo inicial e soma os lançamentos pagos ou recebidos nela. Para a conta bancária, compare com o saldo do extrato.</p>
+  </div>
+  <div class="cabecalho__acoes"><a class="btn btn-primario" href="{% url 'financeiro:conta_nova' %}">{% icon "plus" %}Nova conta</a></div>
+</header>
+
+{% if contas %}
+<div class="grade grade-3">
+  {% for c in contas %}
+  <article class="cartao">
+    <div class="cartao__corpo">
+      <div class="linha-flex linha-flex--entre mb-3">
+        <span class="lista__icone{% if c.conta.tipo == 'banco' %} lista__icone--rosa{% elif c.conta.tipo == 'caixa' %} lista__icone--salvia{% else %} lista__icone--ouro{% endif %}">{% if c.conta.tipo == "banco" %}{% icon "landmark" %}{% elif c.conta.tipo == "caixa" %}{% icon "banknote" %}{% else %}{% icon "credit-card" %}{% endif %}</span>
+        <details class="suspenso" data-suspenso><summary class="btn btn-fantasma btn-icone btn-sm" aria-label="Ações">{% icon "ellipsis" %}</summary>
+          <div class="suspenso__painel">
+            <a class="suspenso__item" href="{% url 'financeiro:conta_editar' c.conta.pk %}">{% icon "pencil" %}Editar</a>
+            <a class="suspenso__item" href="{% url 'financeiro:lancamento_lista' %}?conta={{ c.conta.pk }}">{% icon "arrow-left-right" %}Lançamentos da conta</a>
+            {% if c.conta.tipo == "banco" %}<a class="suspenso__item" href="{% url 'financeiro:conciliacao' %}?conta={{ c.conta.pk }}">{% icon "landmark" %}Conciliação</a>{% endif %}
+            <div class="suspenso__separador"></div>
+            <form method="post" action="{% url 'financeiro:conta_alternar' c.conta.pk %}" data-confirmar="A conta deixa de aparecer nas listas. Os lançamentos continuam preservados." data-confirmar-titulo="Arquivar conta?" data-confirmar-botao="Arquivar">{% csrf_token %}<button class="suspenso__item" type="submit">{% icon "archive" %}Arquivar</button></form>
+          </div>
+        </details>
+      </div>
+      <h2 class="titulo-secao">{{ c.conta.nome }}</h2>
+      <p class="texto-secundario">{{ c.conta.get_tipo_display }}{% if c.conta.banco %} · {{ c.conta.banco }}{% endif %}{% if c.conta.agencia %} · ag. {{ c.conta.agencia }}{% endif %}</p>
+      <p class="kpi__valor kpi__valor--md num mt-3 {{ c.saldo|tom }}">{{ c.saldo|brl }}</p>
+      <p class="texto-pequeno texto-fraco">Saldo no sistema · inicial de {{ c.conta.saldo_inicial|brl }} em {{ c.conta.data_saldo_inicial|date:"d/m/Y" }}</p>
+      {% if c.saldo_extrato is not None %}
+      <div class="aviso mt-2" style="padding:9px 12px">{% icon "file-spreadsheet" "icon-sm" %}<span>Extrato em {{ c.data_extrato|date:"d/m/Y" }}: <strong style="display:inline">{{ c.saldo_extrato|brl }}</strong>{% if c.pendentes %} · {{ c.pendentes }} pendente{{ c.pendentes|pluralize }}{% endif %}</span></div>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="cartao"><div class="vazio"><span class="vazio__icone">{% icon "piggy-bank" "icon-lg" %}</span><p class="vazio__titulo">Nenhuma conta cadastrada</p><p class="vazio__texto">Cadastre a conta bancária da associação, o caixa em dinheiro e o cartão de crédito.</p><a class="btn btn-primario" href="{% url 'financeiro:conta_nova' %}">{% icon "plus" %}Nova conta</a></div></section>
+{% endif %}
+
+{% if inativas %}
+<section class="cartao secao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Contas arquivadas</h2></div>
+  <ul class="lista cartao__corpo" style="padding-top:4px; padding-bottom:4px">
+    {% for conta in inativas %}<li class="lista__item"><span class="lista__corpo"><span class="lista__titulo texto-fraco">{{ conta.nome }}</span></span><form method="post" action="{% url 'financeiro:conta_alternar' conta.pk %}">{% csrf_token %}<button class="btn btn-fantasma btn-sm" type="submit">{% icon "rotate-ccw" %}Reativar</button></form></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

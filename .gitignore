@@ -1,0 +1,38 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+src/staticfiles/
+src/.pytest_cache/
+src/.mypy_cache/
+node_modules/
+src/media/
+backups/
+*.log
+.coverage
+htmlcov/
+Nova pasta/
+Nova pasta (2)/
+# Dados financeiros reais da instituição — nunca versionar
+*.xlsx
+*.ofx
+!src/**/fixtures/**/*.xlsx
+src/db.sqlite3*
+.claude/settings.local.json
+importar/*
+!importar/LEIA-ME.txt
+.env.*
+!.env.example
+.claude/launch.json
+
+# Material interno de trabalho (contém números reais ou é ferramenta local) — fora do repositório público
+.scratch/
+outputs/
+docs/roteiro-de-apresentacao.md
+docs/agents/
+AGENTS.md
+CLAUDE.md
+Vinicius/
+gASTOS A PARTIR SET 26/

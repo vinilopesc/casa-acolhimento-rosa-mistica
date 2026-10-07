@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% block titulo %}Criar lançamento do extrato{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'financeiro:conciliacao' %}?conta={{ movimentos.0.conta_id }}">{% icon "arrow-left" %}Conciliação bancária</a>
+    <span class="sobretitulo">Conciliação</span>
+    <h1 class="titulo">Criar {% if tipo == "receita" %}receita{% else %}despesa{% endif %} a partir do extrato</h1>
+    <p class="subtitulo">O lançamento é criado como {% if tipo == "receita" %}recebido{% else %}pago{% endif %} na conta {{ movimentos.0.conta.nome }} e os movimentos ficam conciliados.</p>
+  </div>
+</header>
+<div class="grade grade-principal">
+  <form method="post" class="cartao" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="confirmar" value="1">
+    {% for m in movimentos %}<input type="hidden" name="movimentos" value="{{ m.pk }}">{% endfor %}
+    <div class="cartao__corpo">
+      {% form_errors form %}
+      <div class="form-grade">
+        {% field form.categoria %}
+        {% field form.unidade %}
+        {% field form.descricao largo=True %}
+        {% field form.contato_nome %}
+        {% field form.forma_pagamento %}
+        {% if movimentos|length > 1 %}<div class="campo--largo">{% field form.agrupar %}</div>{% else %}<div class="campo--largo">{% field form.criar_contato %}</div>{% endif %}
+      </div>
+    </div>
+    <div class="cartao__rodape">
+      <a class="btn btn-fantasma" href="{% url 'financeiro:conciliacao' %}?conta={{ movimentos.0.conta_id }}">Cancelar</a>
+      <button class="btn btn-primario" type="submit">{% icon "check" %}Criar e conciliar</button>
+    </div>
+  </form>
+  {% include "financeiro/_movimentos_selecionados.html" %}
+</div>
+<datalist id="sugestoes-contatos">{% for nome in contatos %}<option value="{{ nome }}"></option>{% endfor %}</datalist>
+{% endblock %}

@@ -1,0 +1,179 @@
+{% extends "core/base.html" %}
+{% block titulo %}Conciliação bancária{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Financeiro</span>
+    <h1 class="titulo">Conciliação bancária</h1>
+    <p class="subtitulo">Confira se todo movimento do extrato está no controle financeiro: vincule a um lançamento existente, crie o lançamento a partir do extrato ou marque como ignorado (transferências entre contas próprias, por exemplo).</p>
+  </div>
+  {% if not sem_conta %}
+  <div class="cabecalho__acoes">
+    <form method="post" action="{% url 'financeiro:conciliacao_automatica' conta.pk %}" data-confirmar="Movimentos pendentes com exatamente um lançamento de mesmo tipo e valor (até 5 dias de diferença ou no mesmo mês) serão vinculados automaticamente." data-confirmar-titulo="Conciliar automaticamente?" data-confirmar-botao="Conciliar">
+      {% csrf_token %}<button class="btn btn-secundario" type="submit">{% icon "sparkle" %}Conciliar automaticamente</button>
+    </form>
+    <a class="btn btn-primario" href="{% url 'financeiro:extrato_importar' %}">{% icon "upload" %}Importar extrato</a>
+  </div>
+  {% endif %}
+</header>
+
+{% if sem_conta %}
+<section class="cartao"><div class="vazio">
+  <span class="vazio__icone">{% icon "landmark" "icon-lg" %}</span>
+  <p class="vazio__titulo">Cadastre a conta bancária</p>
+  <p class="vazio__texto">Informe a conta da associação e o saldo de um dia de referência. Depois importe o extrato para conciliar.</p>
+  <a class="btn btn-primario" href="{% url 'financeiro:conta_nova' %}?tipo=banco">{% icon "plus" %}Cadastrar conta bancária</a>
+</div></section>
+{% else %}
+
+{% if contas|length > 1 %}
+<nav class="segmentado mb-3" aria-label="Conta">{% for c in contas %}<a class="{% if c.pk == conta.pk %}is-active{% endif %}" href="?conta={{ c.pk }}">{{ c.nome }}</a>{% endfor %}</nav>
+{% endif %}
+
+<section class="kpis mb-3" aria-label="Situação da conta">
+  <div class="kpi">
+    <span class="kpi__rotulo">{% icon "landmark" %}Saldo no extrato</span>
+    <span class="kpi__valor kpi__valor--md num">{% if saldo_extrato is not None %}{{ saldo_extrato|brl }}{% else %}—{% endif %}</span>
+    <span class="kpi__contexto">{% if data_extrato %}Após o último movimento, em {{ data_extrato|date:"d/m/Y" }}{% else %}Importe um extrato com saldo{% endif %}</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi__rotulo">{% icon "scale" %}Saldo no sistema</span>
+    <span class="kpi__valor kpi__valor--md num">{{ saldo_sistema|brl }}</span>
+    <span class="kpi__contexto">Saldo inicial + lançamentos pagos nesta conta</span>
+  </div>
+  <div class="kpi{% if contagens.pendente %} kpi--aviso{% endif %}">
+    <span class="kpi__rotulo">{% icon "hourglass" %}Pendentes</span>
+    <span class="kpi__valor kpi__valor--md num">{{ contagens.pendente|default:0 }}</span>
+    <span class="kpi__contexto">{{ contagens.conciliado|default:0 }} conciliados · {{ contagens.ignorado|default:0 }} ignorados</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi__rotulo">{% icon "file-spreadsheet" %}Último extrato</span>
+    {% if ultima_importacao %}
+    <span class="kpi__valor kpi__valor--md num" style="font-size:1.1rem">{{ ultima_importacao.periodo_inicio|date:"d/m" }} a {{ ultima_importacao.periodo_fim|date:"d/m/Y" }}</span>
+    <span class="kpi__contexto">{% if ultima_importacao.diferenca_saldo is not None %}{% if ultima_importacao.diferenca_saldo == 0 %}Saldo final confere com o banco{% else %}Diferença de {{ ultima_importacao.diferenca_saldo|brl }} no saldo final{% endif %}{% else %}{{ ultima_importacao.movimentos_lidos }} movimentos lidos{% endif %} · <a href="{% url 'financeiro:extrato_detalhe' ultima_importacao.pk %}">detalhes</a></span>
+    {% else %}
+    <span class="kpi__valor kpi__valor--md">—</span><span class="kpi__contexto">Nenhum extrato importado</span>
+    {% endif %}
+  </div>
+</section>
+
+<nav class="abas" aria-label="Situação dos movimentos">
+  <a class="abas__item{% if situacao == 'pendente' %} is-active{% endif %}" href="?conta={{ conta.pk }}&amp;situacao=pendente">Pendentes <span class="abas__contagem">{{ contagens.pendente|default:0 }}</span></a>
+  <a class="abas__item{% if situacao == 'conciliado' %} is-active{% endif %}" href="?conta={{ conta.pk }}&amp;situacao=conciliado">Conciliados <span class="abas__contagem">{{ contagens.conciliado|default:0 }}</span></a>
+  <a class="abas__item{% if situacao == 'ignorado' %} is-active{% endif %}" href="?conta={{ conta.pk }}&amp;situacao=ignorado">Ignorados <span class="abas__contagem">{{ contagens.ignorado|default:0 }}</span></a>
+  <a class="abas__item{% if situacao == 'todos' %} is-active{% endif %}" href="?conta={{ conta.pk }}&amp;situacao=todos">Todos</a>
+</nav>
+
+<form class="cartao filtros" method="get" data-auto-enviar>
+  <input type="hidden" name="conta" value="{{ conta.pk }}"><input type="hidden" name="situacao" value="{{ situacao }}">
+  <div class="campo"><label class="campo__rotulo" for="f-sentido">Movimentos</label>
+    <select id="f-sentido" name="sentido"><option value="">Créditos e débitos</option><option value="creditos"{% if sentido == "creditos" %} selected{% endif %}>Somente créditos (entradas)</option><option value="debitos"{% if sentido == "debitos" %} selected{% endif %}>Somente débitos (saídas)</option></select>
+  </div>
+  <div class="campo"><label class="campo__rotulo" for="f-data">Dia</label><input id="f-data" type="date" name="data" value="{{ data }}"></div>
+  <div class="campo filtros__busca"><label class="campo__rotulo" for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ termo }}" placeholder="Pagador, favorecido ou histórico"></div>
+  {% if data or termo or sentido %}<div class="filtros__acoes"><a class="btn btn-fantasma btn-sm" href="?conta={{ conta.pk }}&amp;situacao={{ situacao }}">Limpar filtros</a></div>{% endif %}
+</form>
+
+{% if situacao == "pendente" and dias_pendentes and not data %}
+<div class="mb-3">
+  <p class="texto-secundario mb-2">Dias com pendências — vendas recebidas em vários PIX costumam virar um único lançamento do dia:</p>
+  <div class="linha-flex linha-flex--quebra" style="gap:6px">
+    {% for dia in dias_pendentes %}<a class="selo selo--sem-ponto{% if dia.total > 0 %} selo--salvia{% else %} selo--ouro{% endif %}" href="?conta={{ conta.pk }}&amp;situacao=pendente&amp;data={{ dia.data|date:'Y-m-d' }}" style="text-decoration:none">{{ dia.data|date:"d/m" }} · {{ dia.n }} mov. · {{ dia.total|brl:"sinal" }}</a>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<form method="post" id="form-movimentos" class="cartao">
+  {% csrf_token %}
+  <input type="hidden" name="conta" value="{{ conta.pk }}">
+  <div class="cartao__cabecalho cartao__cabecalho--linha">
+    <h2 class="titulo-secao">{{ pagina.paginator.count }} movimento{{ pagina.paginator.count|pluralize }}{% if data %} em {{ data|slice:"8:10" }}/{{ data|slice:"5:7" }}{% endif %}</h2>
+    <span class="texto-secundario">Soma: <strong class="num {{ total_filtrado|tom }}">{{ total_filtrado|brl:"sinal" }}</strong></span>
+  </div>
+  {% if pagina.object_list %}
+  <div class="tabela-wrap">
+    <table class="tabela tabela-responsiva">
+      <thead><tr>
+        <th class="centro">{% if situacao == "pendente" %}<input class="marcador" type="checkbox" data-selecionar-todos aria-label="Selecionar todos os movimentos da página">{% endif %}</th>
+        <th>Data</th><th>Movimento</th><th class="direita">Valor</th><th>{% if situacao == "pendente" %}Sugestão{% else %}Situação{% endif %}</th><th class="acoes"><span class="sr-only">Ações</span></th>
+      </tr></thead>
+      <tbody>
+        {% for m in pagina.object_list %}
+        <tr>
+          <td class="centro">{% if m.situacao == "pendente" %}<input class="marcador" type="checkbox" name="movimentos" value="{{ m.pk }}" data-selecionavel data-valor="{{ m.valor|stringformat:'.2f' }}" aria-label="Selecionar {{ m.descricao_curta }}">{% endif %}</td>
+          <td data-rotulo="Data" class="num nowrap">{{ m.data|date:"d/m/Y" }}</td>
+          <td data-rotulo="Movimento">
+            <strong style="font-weight:600">{{ m.descricao_curta }}</strong>
+            <br><small class="texto-fraco">{{ m.historico }}{% if m.forma %} · {{ m.forma }}{% endif %}{% if m.documento_contraparte %} · {{ m.documento_contraparte }}{% endif %}</small>
+          </td>
+          <td data-rotulo="Valor" class="direita num forte {{ m.valor|tom }}">{{ m.valor|brl:"sinal" }}</td>
+          <td data-rotulo="{% if situacao == 'pendente' %}Sugestão{% else %}Situação{% endif %}">
+            {% if m.situacao == "pendente" %}
+              {% for s in m.sugestoes %}
+              <button class="btn btn-secundario btn-sm" type="submit" form="vincular-{{ m.pk }}" name="lancamento" value="{{ s.pk }}" title="Vincular a {{ s.titulo }} ({{ s.data|date:'d/m/Y' }})">{% icon "link" %}{{ s.titulo|truncatechars:26 }} · {{ s.data|date:"d/m" }}</button>
+              {% empty %}<span class="texto-fraco texto-pequeno">Sem lançamento correspondente</span>{% endfor %}
+            {% elif m.situacao == "conciliado" %}
+              <span class="selo selo--salvia">Conciliado</span>{% if m.lancamento %} <a class="texto-pequeno" href="{% url 'financeiro:lancamento_editar' m.lancamento.pk %}">{{ m.lancamento.titulo|truncatechars:34 }}</a>{% endif %}
+            {% else %}
+              <span class="selo">Ignorado</span> <span class="texto-pequeno texto-fraco">{{ m.motivo_ignorado }}</span>
+            {% endif %}
+          </td>
+          <td class="acoes">
+            <details class="suspenso" data-suspenso>
+              <summary class="btn btn-fantasma btn-icone btn-sm" aria-label="Ações do movimento">{% icon "ellipsis" %}</summary>
+              <div class="suspenso__painel">
+                {% if m.situacao == "pendente" %}
+                <button class="suspenso__item" type="submit" form="criar-{{ m.pk }}">{% icon "plus" %}Criar lançamento</button>
+                <button class="suspenso__item" type="submit" form="escolher-{{ m.pk }}">{% icon "link" %}Vincular a outro lançamento</button>
+                <button class="suspenso__item" type="submit" form="ignorar-{{ m.pk }}">{% icon "ban" %}Ignorar (não é receita nem despesa)</button>
+                {% else %}
+                <button class="suspenso__item" type="submit" form="reabrir-{{ m.pk }}">{% icon "undo-2" %}Voltar para pendentes</button>
+                {% endif %}
+              </div>
+            </details>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/components/paginacao.html" %}
+  {% if situacao == "pendente" %}
+  <div class="barra-selecao">
+    <span><strong data-contagem-selecao>0</strong> selecionado(s) · <strong data-soma-selecao>R$ 0,00</strong></span>
+    <div class="linha-flex linha-flex--quebra">
+      <button class="btn btn-primario btn-sm" type="submit" formaction="{% url 'financeiro:movimento_criar_lancamento' %}" data-requer-selecao disabled>{% icon "plus" %}Criar lançamento</button>
+      <button class="btn btn-secundario btn-sm" type="submit" formaction="{% url 'financeiro:movimento_escolher_lancamento' %}" data-requer-selecao disabled>{% icon "link" %}Vincular a lançamento</button>
+      <label class="sr-only" for="motivo-lote">Motivo para ignorar</label>
+      <select class="entrada" id="motivo-lote" name="motivo" style="min-height:32px; width:auto; font-size:var(--t-xs); padding:4px 30px 4px 8px">
+        <option>Transferência entre contas da associação</option>
+        <option>Aplicação ou resgate financeiro</option>
+        <option>Estorno ou devolução</option>
+        <option>Já lançado em outro controle</option>
+      </select>
+      <button class="btn btn-fantasma btn-sm" type="submit" formaction="{% url 'financeiro:movimento_ignorar' %}" data-requer-selecao disabled data-confirmar="Os movimentos selecionados serão marcados como ignorados com o motivo escolhido." data-confirmar-titulo="Ignorar movimentos?" data-confirmar-botao="Ignorar">{% icon "ban" %}Ignorar</button>
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="vazio">
+    <span class="vazio__icone">{% if situacao == "pendente" %}{% icon "check-check" "icon-lg" %}{% else %}{% icon "landmark" "icon-lg" %}{% endif %}</span>
+    <p class="vazio__titulo">{% if situacao == "pendente" %}Nada pendente{% if data or termo or sentido %} neste filtro{% endif %}{% else %}Nenhum movimento aqui{% endif %}</p>
+    <p class="vazio__texto">{% if situacao == "pendente" %}Todos os movimentos importados desta conta estão conciliados ou ignorados. Importe o próximo extrato quando sair.{% else %}Ajuste os filtros ou importe um extrato.{% endif %}</p>
+  </div>
+  {% endif %}
+</form>
+
+{# Formulários de ação por linha (fora da tabela para não aninhar formulários). #}
+{% for m in pagina.object_list %}
+{% if m.situacao == "pendente" %}
+<form id="vincular-{{ m.pk }}" method="post" action="{% url 'financeiro:movimento_vincular' %}" hidden>{% csrf_token %}<input type="hidden" name="movimentos" value="{{ m.pk }}"><input type="hidden" name="voltar" value="{{ request.get_full_path }}"></form>
+<form id="criar-{{ m.pk }}" method="post" action="{% url 'financeiro:movimento_criar_lancamento' %}" hidden>{% csrf_token %}<input type="hidden" name="movimentos" value="{{ m.pk }}"></form>
+<form id="escolher-{{ m.pk }}" method="post" action="{% url 'financeiro:movimento_escolher_lancamento' %}" hidden>{% csrf_token %}<input type="hidden" name="movimentos" value="{{ m.pk }}"></form>
+<form id="ignorar-{{ m.pk }}" method="post" action="{% url 'financeiro:movimento_ignorar' %}" hidden data-confirmar="Este movimento será marcado como ignorado (não é receita nem despesa da Casa)." data-confirmar-titulo="Ignorar movimento?" data-confirmar-botao="Ignorar">{% csrf_token %}<input type="hidden" name="movimentos" value="{{ m.pk }}"><input type="hidden" name="motivo" value="Não é receita nem despesa"></form>
+{% else %}
+<form id="reabrir-{{ m.pk }}" method="post" action="{% url 'financeiro:movimento_reabrir' m.pk %}" hidden>{% csrf_token %}<input type="hidden" name="voltar" value="{{ request.get_full_path }}"></form>
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endblock %}

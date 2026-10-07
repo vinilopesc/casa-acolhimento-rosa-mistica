@@ -1,0 +1,57 @@
+<div class="pilha">
+  {% for episodio in acolhimentos %}
+  <article class="cartao" aria-labelledby="acolhimento-{{ episodio.pk }}">
+    <div class="cartao__cabecalho cartao__cabecalho--linha">
+      <div>
+        <span class="sobretitulo">{% if episodio.aberto %}Acolhimento atual{% else %}Acolhimento encerrado{% endif %} · #{{ episodio.pk }}</span>
+        <h2 class="titulo-secao" id="acolhimento-{{ episodio.pk }}">{{ episodio.data_entrada|date:"d/m/Y" }} – {% if episodio.aberto %}em andamento{% else %}{{ episodio.data_saida|date:"d/m/Y" }}{% endif %}</h2>
+        <p class="texto-secundario">{{ episodio.dias }} dia{{ episodio.dias|pluralize }} · aberto por {{ episodio.criado_por.nome_exibicao }} em {{ episodio.criado_em|date:"d/m/Y" }}</p>
+      </div>
+      <div class="linha-flex">
+        {% if episodio.aberto %}<span class="selo selo--salvia">Em andamento</span>{% else %}<span class="selo">Encerrado</span>{% endif %}
+        <details class="suspenso" data-suspenso>
+          <summary class="btn btn-fantasma btn-icone btn-sm" aria-label="Ações do acolhimento #{{ episodio.pk }}">{% icon "ellipsis" %}</summary>
+          <div class="suspenso__painel">
+            <a class="suspenso__item" href="{% url 'prontuario:acolhimento_editar' episodio.pk %}">{% icon "pencil" %}Corrigir dados da entrada</a>
+            {% if episodio.aberto %}
+            <a class="suspenso__item" href="{% url 'prontuario:acolhimento_saida' episodio.pk %}">{% icon "door-closed" %}Registrar saída</a>
+            {% else %}
+            <a class="suspenso__item" href="{% url 'prontuario:acolhimento_saida_editar' episodio.pk %}">{% icon "pencil" %}Corrigir saída</a>
+            {% if request.user.is_superuser and forloop.first and not acolhimento_aberto %}
+            <div class="suspenso__separador"></div>
+            <form method="post" action="{% url 'prontuario:acolhimento_desfazer_saida' episodio.pk %}" data-confirmar="O acolhimento voltará a ficar aberto e os motivos de saída serão removidos. A operação fica registrada no histórico de alterações." data-confirmar-titulo="Desfazer a saída?" data-confirmar-botao="Desfazer saída" data-confirmar-perigo>
+              {% csrf_token %}<button class="suspenso__item suspenso__item--perigo" type="submit">{% icon "undo-2" %}Desfazer saída (registrada por engano)</button>
+            </form>
+            {% endif %}
+            {% endif %}
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="cartao__corpo">
+      <dl class="dados dados--3">
+        <div><dt>Forma de encaminhamento</dt><dd{% if not episodio.forma_encaminhamento %} class="sem-dado"{% endif %}>{{ episodio.forma_encaminhamento|default:"—" }}</dd></div>
+        <div><dt>Órgão/serviço encaminhador</dt><dd{% if not episodio.servico_encaminhador %} class="sem-dado"{% endif %}>{{ episodio.servico_encaminhador|default:"—" }}</dd></div>
+        <div><dt>Primeiro atendimento</dt><dd{% if not episodio.data_primeiro_atendimento %} class="sem-dado"{% endif %}>{{ episodio.data_primeiro_atendimento|date:"d/m/Y"|default:"—" }}</dd></div>
+        <div><dt>Pessoa de referência</dt><dd{% if not episodio.pessoa_referencia %} class="sem-dado"{% endif %}>{{ episodio.pessoa_referencia|default:"—" }}</dd></div>
+        <div><dt>Contato da referência</dt><dd{% if not episodio.contato_referencia %} class="sem-dado"{% endif %}>{{ episodio.contato_referencia|default:"—" }}</dd></div>
+        <div><dt>Benefício social</dt><dd{% if not episodio.beneficio_social %} class="sem-dado"{% endif %}>{{ episodio.beneficio_social|default:"—" }}</dd></div>
+        <div><dt>Documentação</dt><dd>{{ episodio.get_situacao_documentacao_display|default:"Não informada" }}</dd></div>
+        <div><dt>Profissional responsável</dt><dd{% if not episodio.profissional_responsavel %} class="sem-dado"{% endif %}>{{ episodio.profissional_responsavel|default:"—" }}</dd></div>
+      </dl>
+      {% if not episodio.aberto %}
+      <div class="aviso mt-3" style="background:var(--superficie-2)">
+        {% icon "door-closed" %}
+        <div>
+          <strong>Saída em {{ episodio.data_saida|date:"d/m/Y" }}</strong>
+          <div class="linha-flex linha-flex--quebra mt-1" style="gap:6px">{% for motivo in episodio.motivos_saida_registrados.all %}<span class="selo selo--rosa selo--sem-ponto">{{ motivo.descricao_registrada }}</span>{% empty %}<span class="texto-fraco">Motivo não registrado</span>{% endfor %}</div>
+          {% if episodio.observacoes_saida %}<p class="texto-longo mt-2" style="font-size:var(--t-sm)">{{ episodio.observacoes_saida }}</p>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </article>
+  {% empty %}
+  <section class="cartao"><div class="vazio"><span class="vazio__icone">{% icon "door-open" "icon-lg" %}</span><p class="vazio__titulo">Nenhum acolhimento registrado</p><a class="btn btn-primario" href="{% url 'prontuario:acolhimento_entrada' acolhida.pk %}">Registrar entrada</a></div></section>
+  {% endfor %}
+</div>

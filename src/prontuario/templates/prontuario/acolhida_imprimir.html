@@ -1,0 +1,83 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Prontuário {{ acolhida.pk|id_publico }} · {{ acolhida.nome_completo }}</title>
+  <link rel="icon" href="{% static 'core/img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'core/css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'core/css/impressao.css' %}">
+  <script src="{% static 'core/js/app.js' %}" defer></script>
+</head>
+<body class="folha">
+  <div class="folha__barra nao-imprimir">
+    <span>Visualização para impressão · use “Salvar como PDF” no destino da impressora para gerar o arquivo.</span>
+    <button class="btn btn-primario btn-sm" type="button" data-imprimir>{% icon "printer" %}Imprimir</button>
+  </div>
+  <main class="folha__pagina">
+    <header class="folha__cabecalho">
+      <div class="linha-flex">{% include "core/components/marca.html" %}<div><strong>{{ nome_instituicao }}</strong><br><span class="texto-fraco">Prontuário de acolhimento · documento confidencial</span></div></div>
+      <div class="direita texto-pequeno">Emitido em {{ emitido_em|date:"d/m/Y H:i" }}<br>por {{ request.user.nome_exibicao }}</div>
+    </header>
+
+    <h1 class="folha__titulo">{{ acolhida.nome_completo }}</h1>
+    <p class="texto-secundario">Prontuário {{ acolhida.pk|id_publico }}{% if acolhida.nome_social %} · Nome social: {{ acolhida.nome_social }}{% endif %} · {% if acolhimento_aberto %}Na Casa desde {{ acolhimento_aberto.data_entrada|date:"d/m/Y" }}{% else %}Sem acolhimento aberto{% endif %}</p>
+
+    <h2 class="folha__secao">Identificação</h2>
+    <dl class="dados dados--3">
+      <div><dt>Nascimento</dt><dd>{{ acolhida.data_nascimento|date:"d/m/Y"|default:"—" }}{% if acolhida.idade is not None %} ({{ acolhida.idade }} anos){% endif %}</dd></div>
+      <div><dt>CPF</dt><dd>{{ acolhida.cpf|default:"—" }}</dd></div>
+      <div><dt>RG</dt><dd>{{ acolhida.rg|default:"—" }}</dd></div>
+      <div><dt>Naturalidade</dt><dd>{{ acolhida.naturalidade|default:"—" }}</dd></div>
+      <div><dt>Nacionalidade</dt><dd>{{ acolhida.nacionalidade|default:"—" }}</dd></div>
+      <div><dt>Estado civil</dt><dd>{{ acolhida.estado_civil|default:"—" }}</dd></div>
+      <div><dt>Filhos</dt><dd>{% if acolhida.filhos is not None %}{{ acolhida.filhos }}{% else %}—{% endif %}</dd></div>
+      <div><dt>Escolaridade</dt><dd>{{ acolhida.escolaridade|default:"—" }}</dd></div>
+      <div><dt>Profissão/ocupação</dt><dd>{{ acolhida.profissao|default:"—" }}</dd></div>
+      <div><dt>Telefone</dt><dd>{{ acolhida.telefone|default:"—" }}</dd></div>
+      <div class="largo"><dt>Endereço de referência</dt><dd>{{ acolhida.endereco_referencia|default:"—" }}</dd></div>
+    </dl>
+
+    <h2 class="folha__secao">Histórico inicial</h2>
+    {% if historico_inicial %}
+    <p class="texto-longo">{{ historico_inicial.relato_inicial }}</p>
+    <dl class="dados mt-3">
+      <div class="largo"><dt>Demanda inicial</dt><dd class="texto-longo">{{ historico_inicial.demanda_inicial|default:"—" }}</dd></div>
+      <div class="largo"><dt>Situação social</dt><dd class="texto-longo">{{ historico_inicial.situacao_social|default:"—" }}</dd></div>
+      <div class="largo"><dt>Observações</dt><dd class="texto-longo">{{ historico_inicial.observacoes|default:"—" }}</dd></div>
+    </dl>
+    <p class="texto-pequeno texto-fraco mt-2">Atualizado em {{ historico_inicial.atualizado_em|date:"d/m/Y H:i" }} por {{ historico_inicial.atualizado_por.nome_exibicao }}</p>
+    {% else %}<p class="texto-fraco">Não registrado.</p>{% endif %}
+
+    <h2 class="folha__secao">Acolhimentos</h2>
+    <table class="tabela tabela-compacta">
+      <thead><tr><th>#</th><th>Entrada</th><th>Saída</th><th>Dias</th><th>Encaminhamento</th><th>Motivos de saída</th></tr></thead>
+      <tbody>
+        {% for e in acolhimentos %}
+        <tr><td>{{ e.pk }}</td><td>{{ e.data_entrada|date:"d/m/Y" }}</td><td>{{ e.data_saida|date:"d/m/Y"|default:"em andamento" }}</td><td class="num">{{ e.dias }}</td><td>{{ e.forma_encaminhamento|default:"—" }}{% if e.servico_encaminhador %} · {{ e.servico_encaminhador }}{% endif %}</td><td>{% for m in e.motivos_saida_registrados.all %}{{ m.descricao_registrada }}{% if not forloop.last %}; {% endif %}{% empty %}—{% endfor %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2 class="folha__secao">Projeto de vida{% if projeto %} · {{ projeto.get_status_display }}{% endif %}</h2>
+    {% if objetivos %}
+    <ul class="folha__objetivos">
+      {% for o in objetivos %}<li>{% if o.concluido %}☑{% else %}☐{% endif %} {{ o.descricao }}{% if o.concluido %} <span class="texto-fraco">(concluído em {{ o.concluido_em|date:"d/m/Y" }})</span>{% endif %}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="texto-fraco">Sem objetivos cadastrados.</p>{% endif %}
+
+    <h2 class="folha__secao">Relatórios mensais</h2>
+    {% for r in relatorios %}
+    <article class="folha__relatorio">
+      <h3>{{ r.mes|mes_ano|capfirst }} <span class="texto-fraco texto-pequeno">· versão {{ r.versao }} · {{ r.atualizado_por.nome_exibicao }}</span></h3>
+      {% if r.acompanhamento_realizado %}<p><strong>Acompanhamento:</strong> {{ r.acompanhamento_realizado|linebreaksbr }}</p>{% endif %}
+      {% if r.encaminhamentos %}<p><strong>Encaminhamentos:</strong> {{ r.encaminhamentos|linebreaksbr }}</p>{% endif %}
+      <p><strong>Resumo:</strong> {{ r.resumo|linebreaksbr }}</p>
+    </article>
+    {% empty %}<p class="texto-fraco">Nenhum relatório registrado.</p>{% endfor %}
+
+    <footer class="folha__rodape">Documento confidencial com dados pessoais sensíveis (LGPD). Uso restrito à equipe técnica da {{ nome_instituicao }}. Esta impressão foi registrada.</footer>
+  </main>
+</body>
+</html>

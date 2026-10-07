@@ -1,0 +1,32 @@
+<section class="cartao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha">
+    <div>
+      <h2 class="titulo-secao">Relatórios mensais</h2>
+      <p class="texto-secundario">Um relatório por mês. Correções preservam as versões anteriores com autoria e horário.</p>
+    </div>
+    <a class="btn btn-primario btn-sm" href="{% url 'prontuario:relatorio_novo' acolhida.pk %}">{% icon "plus" %}Novo relatório</a>
+  </div>
+  {% if acolhimento_aberto and not relatorio_mes %}
+  <div class="cartao__corpo" style="padding-bottom:0"><div class="aviso aviso--aviso">{% icon "notebook-pen" %}<div><strong>O relatório deste mês ainda não foi registrado</strong><a href="{% url 'prontuario:relatorio_novo' acolhida.pk %}">Escrever agora</a></div></div></div>
+  {% endif %}
+  {% if relatorios %}
+  <div class="tabela-wrap">
+    <table class="tabela tabela-responsiva">
+      <thead><tr><th>Mês</th><th>Resumo</th><th>Versão</th><th>Atualizado</th><th class="acoes"><span class="sr-only">Ações</span></th></tr></thead>
+      <tbody>
+        {% for relatorio in relatorios %}
+        <tr>
+          <td data-rotulo="Mês" class="nowrap"><a class="tabela__link" href="{% url 'prontuario:relatorio_detalhe' relatorio.pk %}">{{ relatorio.mes|mes_ano|capfirst }}</a></td>
+          <td data-rotulo="Resumo">{{ relatorio.resumo|truncatechars:140 }}</td>
+          <td data-rotulo="Versão">{% if relatorio.versao > 1 %}<span class="selo selo--info selo--sem-ponto">v{{ relatorio.versao }}</span>{% else %}<span class="texto-fraco">v1</span>{% endif %}</td>
+          <td data-rotulo="Atualizado" class="nowrap">{{ relatorio.atualizado_em|date:"d/m/Y" }}<br><small class="texto-fraco">{{ relatorio.atualizado_por.nome_exibicao }}</small></td>
+          <td class="acoes"><a class="btn btn-fantasma btn-sm" href="{% url 'prontuario:relatorio_detalhe' relatorio.pk %}">Abrir{% icon "chevron-right" %}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="vazio"><span class="vazio__icone">{% icon "notebook-pen" "icon-lg" %}</span><p class="vazio__titulo">Nenhum relatório registrado</p><p class="vazio__texto">O relatório mensal resume o acompanhamento realizado e os encaminhamentos de cada mês.</p><a class="btn btn-primario" href="{% url 'prontuario:relatorio_novo' acolhida.pk %}">Escrever o primeiro relatório</a></div>
+  {% endif %}
+</section>

@@ -1,0 +1,15 @@
+{% if f %}<div class="campo{% if largo %} campo--largo{% endif %}{% if checkbox %} campo--check{% endif %}{% if f.errors %} campo--erro{% endif %}{% if classe %} {{ classe }}{% endif %}">
+{% if checkbox %}{{ f }}<div>
+  <label class="campo__rotulo" for="{{ f.id_for_label }}">{{ f.label }}</label>
+  {% if dica or f.help_text %}<div class="campo__ajuda" id="{{ f.auto_id }}_helptext">{% firstof dica f.help_text %}</div>{% endif %}
+  {% if f.errors %}<div class="campo__erro" id="{{ f.auto_id }}_error">{{ f.errors }}</div>{% endif %}
+</div>
+{% elif multipla %}<span class="campo__rotulo" id="{{ f.auto_id }}_rotulo">{{ f.label }}{% if f.field.required %}<span class="campo__obrigatorio" aria-hidden="true">*</span>{% endif %}</span>
+  <div class="opcoes" role="group" aria-labelledby="{{ f.auto_id }}_rotulo">{% for opcao in f %}<label for="{{ opcao.id_for_label }}">{{ opcao.tag }}<span>{{ opcao.choice_label }}</span></label>{% endfor %}</div>
+  {% if dica or f.help_text %}<div class="campo__ajuda" id="{{ f.auto_id }}_helptext">{% firstof dica f.help_text %}</div>{% endif %}
+  {% if f.errors %}<div class="campo__erro">{{ f.errors }}</div>{% endif %}
+{% else %}<label class="campo__rotulo" for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %}<span class="campo__obrigatorio" aria-hidden="true">*</span>{% endif %}</label>
+  {{ f }}
+  {% if dica or f.help_text %}<div class="campo__ajuda" id="{{ f.auto_id }}_helptext">{% firstof dica f.help_text %}</div>{% endif %}
+  {% if f.errors %}<div class="campo__erro" id="{{ f.auto_id }}_error">{{ f.errors }}</div>{% endif %}
+{% endif %}</div>{% endif %}

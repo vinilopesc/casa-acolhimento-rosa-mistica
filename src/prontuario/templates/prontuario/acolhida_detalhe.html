@@ -1,0 +1,56 @@
+{% extends "core/base.html" %}
+{% block titulo %}{{ acolhida.nome_exibicao }} · Prontuário{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'prontuario:acolhida_lista' %}">{% icon "arrow-left" %}Acolhidas</a>
+    <span class="sobretitulo">Prontuário {{ acolhida.pk|id_publico }}</span>
+    <h1 class="titulo">{{ acolhida.nome_exibicao }}</h1>
+    <div class="linha-flex linha-flex--quebra mt-2">
+      {% if acolhimento_aberto %}<span class="selo selo--salvia">Na Casa desde {{ acolhimento_aberto.data_entrada|date:"d/m/Y" }} · {{ acolhimento_aberto.dias }} dia{{ acolhimento_aberto.dias|pluralize }}</span>
+      {% elif acolhimentos %}<span class="selo">Sem acolhimento aberto · saiu em {{ acolhimentos.0.data_saida|date:"d/m/Y" }}</span>
+      {% else %}<span class="selo selo--aviso">Sem acolhimento registrado</span>{% endif %}
+      {% if acolhida.idade is not None %}<span class="texto-secundario">{{ acolhida.idade }} anos</span>{% endif %}
+      {% if acolhida.nome_social %}<span class="texto-secundario">· Nome civil: {{ acolhida.nome_completo }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="cabecalho__acoes">
+    <a class="btn btn-secundario" href="{% url 'prontuario:acolhida_imprimir' acolhida.pk %}" target="_blank" rel="noopener" hx-boost="false">{% icon "printer" %}Imprimir</a>
+    <details class="suspenso" data-suspenso>
+      <summary class="btn btn-secundario">{% icon "pencil" %}Atualizar{% icon "chevron-down" "icon-sm" %}</summary>
+      <div class="suspenso__painel">
+        <a class="suspenso__item" href="{% url 'prontuario:acolhida_editar' acolhida.pk %}">{% icon "id-card" %}Identificação</a>
+        <a class="suspenso__item" href="{% url 'prontuario:historico_inicial_editar' acolhida.pk %}">{% icon "file-text" %}Histórico inicial</a>
+        <a class="suspenso__item" href="{% url 'prontuario:relatorio_novo' acolhida.pk %}">{% icon "notebook-pen" %}Relatório mensal</a>
+        <a class="suspenso__item" href="?aba=projeto#novo-objetivo">{% icon "target" %}Objetivo do projeto de vida</a>
+        {% if acolhimento_aberto %}<a class="suspenso__item" href="{% url 'prontuario:acolhimento_editar' acolhimento_aberto.pk %}">{% icon "door-open" %}Dados da entrada</a>{% endif %}
+      </div>
+    </details>
+    {% if acolhimento_aberto %}
+    <a class="btn btn-perigo-contorno" href="{% url 'prontuario:acolhimento_saida' acolhimento_aberto.pk %}">{% icon "door-closed" %}Registrar saída</a>
+    {% else %}
+    <a class="btn btn-primario" href="{% url 'prontuario:acolhimento_entrada' acolhida.pk %}">{% icon "door-open" %}Registrar retorno</a>
+    {% endif %}
+  </div>
+</header>
+
+{% include "prontuario/_fio.html" %}
+
+<nav class="abas mt-4" aria-label="Seções do prontuário">
+  {% for chave, rotulo, icone in abas %}
+  <a class="abas__item{% if aba == chave %} is-active{% endif %}" href="?aba={{ chave }}"{% if aba == chave %} aria-current="page"{% endif %}>{% icon icone %}{{ rotulo }}
+    {% if chave == "acolhimentos" %}<span class="abas__contagem">{{ acolhimentos|length }}</span>
+    {% elif chave == "relatorios" %}<span class="abas__contagem">{{ total_relatorios }}</span>
+    {% elif chave == "projeto" and objetivos %}<span class="abas__contagem">{{ objetivos_concluidos }}/{{ objetivos|length }}</span>
+    {% elif chave == "alteracoes" %}<span class="abas__contagem">{{ total_alteracoes }}</span>{% endif %}
+  </a>
+  {% endfor %}
+</nav>
+
+{% if aba == "resumo" %}{% include "prontuario/abas/resumo.html" %}
+{% elif aba == "historico" %}{% include "prontuario/abas/historico.html" %}
+{% elif aba == "acolhimentos" %}{% include "prontuario/abas/acolhimentos.html" %}
+{% elif aba == "projeto" %}{% include "prontuario/abas/projeto.html" %}
+{% elif aba == "relatorios" %}{% include "prontuario/abas/relatorios.html" %}
+{% elif aba == "alteracoes" %}{% include "prontuario/abas/alteracoes.html" %}{% endif %}
+{% endblock %}

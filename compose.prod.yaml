@@ -1,0 +1,102 @@
+# Ambiente de PRODUÇÃO: Caddy (HTTPS automático) → Gunicorn → PostgreSQL, com backup diário.
+#
+#   docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+#
+# Requisitos: um servidor com Docker, o domínio (DOMINIO) apontando para o IP do servidor
+# e as portas 80/443 liberadas. Veja docs/implantacao.md.
+# Logs com rotação: no máximo 5 arquivos de 10 MB por serviço.
+x-logs: &logs
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  db:
+    <<: *logs
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [interna]
+
+  web:
+    <<: *logs
+    build: ./src
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY}
+      DEBUG: "false"
+      ALLOWED_HOSTS: ${DOMINIO:?Defina DOMINIO}
+      CSRF_TRUSTED_ORIGINS: https://${DOMINIO}
+      TRUST_PROXY_SSL: "true"
+      SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-31536000}
+      DB_ENGINE: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      TIME_ZONE: America/Sao_Paulo
+      NOME_INSTITUICAO: ${NOME_INSTITUICAO:-Casa de Acolhimento Rosa Mística}
+    volumes:
+      - ./importar:/app/importar:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [interna]
+
+  caddy:
+    <<: *logs
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMINIO: ${DOMINIO}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    networks: [interna]
+
+  backup:
+    <<: *logs
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      RETENCAO_DIAS: ${BACKUP_RETENCAO_DIAS:-30}
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./backups:/backups
+      - ./deploy/backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [interna]
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  interna:

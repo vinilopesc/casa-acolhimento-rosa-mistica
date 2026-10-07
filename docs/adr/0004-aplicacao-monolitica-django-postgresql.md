@@ -1,0 +1,3 @@
+# Aplicação monolítica com Django e PostgreSQL
+
+O MVP será uma aplicação monolítica em Python/Django, com páginas renderizadas no servidor e PostgreSQL como banco compartilhado. Django 5.2 LTS foi escolhido por suportar Python 3.11, disponível no ambiente, e receber suporte de segurança de longo prazo ([notas oficiais da versão](https://docs.djangoproject.com/en/5.2/releases/5.2/)). Um único contexto mantém as regras de acolhidas, acolhimentos e prontuários coesas; operações de entrada, saída e versionamento ficam atrás de funções transacionais. O repositório não define hospedagem, então a configuração incluída serve para desenvolvimento local e não presume uma plataforma de produção.

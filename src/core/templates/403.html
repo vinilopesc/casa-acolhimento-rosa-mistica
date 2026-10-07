@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% block titulo %}Acesso não permitido{% endblock %}
+{% block conteudo %}
+<div class="erro-pagina"><div class="vazio">
+  <span class="erro-pagina__codigo">403</span>
+  <h1 class="vazio__titulo">Esta área não está liberada para a sua conta</h1>
+  <p class="vazio__texto">{{ mensagem|default:"Se você precisa deste acesso, peça a uma administradora da Casa." }}</p>
+  <a class="btn btn-secundario" href="{% url 'inicio' %}">{% icon "house" %}Ir para o início</a>
+</div></div>
+{% endblock %}

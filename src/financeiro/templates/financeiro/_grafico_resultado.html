@@ -1,0 +1,18 @@
+<div class="grafico" role="img" aria-label="Gráfico de colunas: receitas e despesas por mês">
+  <div class="grafico-colunas">
+    {% for p in serie %}
+    <div class="grafico-colunas__grupo" data-dica="{{ p.rotulo_ano }}&#10;Receitas: {{ p.receitas|brl }}&#10;Despesas: {{ p.despesas|brl }}&#10;Resultado: {{ p.resultado|brl:'sinal' }}">
+      <span class="grafico-colunas__barra serie-receitas{% if not p.receitas %} grafico-colunas__barra--zero{% endif %}" style="height: {{ p.altura_receitas|stringformat:'.1f' }}%"></span>
+      <span class="grafico-colunas__barra serie-despesas{% if not p.despesas %} grafico-colunas__barra--zero{% endif %}" style="height: {{ p.altura_despesas|stringformat:'.1f' }}%"></span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="grafico-colunas__eixo" aria-hidden="true">{% for p in serie %}<span{% if forloop.last %} class="is-atual"{% endif %}>{{ p.rotulo }}</span>{% endfor %}</div>
+</div>
+<details class="grafico-tabela">
+  <summary>Ver os valores em tabela</summary>
+  <div class="tabela-wrap"><table class="tabela tabela-compacta">
+    <thead><tr><th>Mês</th><th class="direita">Receitas</th><th class="direita">Despesas</th><th class="direita">Resultado</th></tr></thead>
+    <tbody>{% for p in serie %}<tr><td>{{ p.rotulo_ano }}</td><td class="direita num">{{ p.receitas|brl }}</td><td class="direita num">{{ p.despesas|brl }}</td><td class="direita num {{ p.resultado|tom }}">{{ p.resultado|brl:"sinal" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>

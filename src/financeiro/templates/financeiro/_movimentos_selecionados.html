@@ -1,0 +1,12 @@
+<section class="cartao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">{{ movimentos|length }} movimento{{ movimentos|length|pluralize }} selecionado{{ movimentos|length|pluralize }}</h2><strong class="num">{{ total|brl }}</strong></div>
+  <div class="tabela-wrap" style="max-height:360px; overflow-y:auto">
+    <table class="tabela tabela-compacta">
+      <tbody>
+        {% for m in movimentos %}
+        <tr><td class="num nowrap">{{ m.data|date:"d/m/Y" }}</td><td>{{ m.descricao_curta }}<br><small class="texto-fraco">{{ m.historico }}</small></td><td class="direita num {{ m.valor|tom }}">{{ m.valor|brl:"sinal" }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

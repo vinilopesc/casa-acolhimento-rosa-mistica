@@ -1,0 +1,76 @@
+<div class="grade grade-principal">
+  <section class="cartao" aria-labelledby="objetivos-titulo">
+    <div class="cartao__cabecalho cartao__cabecalho--linha">
+      <div>
+        <h2 class="titulo-secao" id="objetivos-titulo">Objetivos</h2>
+        <p class="texto-secundario">Objetivo concluído não é reaberto: uma nova necessidade gera outro objetivo.</p>
+      </div>
+      {% if projeto %}<span class="selo {% if projeto.status == 'completo' %}selo--ouro{% else %}selo--sem-ponto{% endif %}">{{ projeto.get_status_display }}</span>{% endif %}
+    </div>
+    <div class="cartao__corpo">
+      {% if objetivos %}
+      <ul class="objetivos">
+        {% for objetivo in objetivos %}
+        <li class="objetivo{% if objetivo.concluido %} objetivo--concluido{% endif %}">
+          <span class="objetivo__marca" aria-hidden="true">{% icon "check" "icon-sm" %}</span>
+          <div class="objetivo__corpo">
+            <p class="objetivo__texto">{{ objetivo.descricao }}</p>
+            <p class="objetivo__meta">{% if objetivo.concluido %}Concluído em {{ objetivo.concluido_em|date:"d/m/Y" }} por {{ objetivo.concluido_por.nome_exibicao }}{% else %}Criado em {{ objetivo.criado_em|date:"d/m/Y" }} por {{ objetivo.criado_por.nome_exibicao }}{% endif %}</p>
+          </div>
+          {% if not objetivo.concluido %}
+          <form method="post" action="{% url 'prontuario:objetivo_concluir' objetivo.pk %}" data-confirmar="“{{ objetivo.descricao|truncatechars:80 }}” será marcado como concluído e não poderá ser reaberto." data-confirmar-titulo="Concluir objetivo?" data-confirmar-botao="Marcar como concluído">
+            {% csrf_token %}
+            <button class="btn btn-secundario btn-sm" type="submit">{% icon "check" %}Concluir</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="vazio vazio--compacto"><span class="vazio__icone">{% icon "target" "icon-lg" %}</span><p class="vazio__titulo">Nenhum objetivo ainda</p><p class="vazio__texto">Comece pelos passos combinados com a acolhida: documentação, saúde, trabalho, moradia, vínculos familiares.</p></div>
+      {% endif %}
+
+      <form method="post" action="{% url 'prontuario:objetivo_adicionar' acolhida.pk %}" class="mt-4" id="novo-objetivo" novalidate>
+        {% csrf_token %}
+        <div class="linha-flex" style="align-items:flex-end">
+          <div style="flex:1">{% field objetivo_form.descricao %}</div>
+          <button class="btn btn-primario" type="submit">{% icon "plus" %}Adicionar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <aside class="pilha">
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Andamento</h2></div>
+      <div class="cartao__corpo">
+        {% if objetivos %}
+        <p class="destaque-dia__numero num" style="font-size:2.5rem">{% widthratio objetivos_concluidos objetivos|length 100 %}%</p>
+        <p class="texto-secundario mb-2">{{ objetivos_concluidos }} de {{ objetivos|length }} objetivos concluídos</p>
+        <div class="progresso"><div class="progresso__barra" style="width: {% widthratio objetivos_concluidos objetivos|length 100 %}%"></div></div>
+        {% else %}
+        <p class="texto-secundario">Sem objetivos cadastrados.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Situação do projeto</h2></div>
+      <div class="cartao__corpo">
+        {% if projeto and projeto.status == "completo" %}
+        <div class="aviso aviso--sucesso">{% icon "circle-check" %}<div><strong>Projeto completo</strong>Marcado em {{ projeto.concluido_em|date:"d/m/Y" }} por {{ projeto.concluido_por.nome_exibicao }}. Novos objetivos continuam permitidos.</div></div>
+        {% else %}
+        <p class="texto-secundario">O projeto fica em rascunho até uma administradora marcá-lo como completo.</p>
+        {% if projeto and request.user.is_superuser %}
+        <form method="post" action="{% url 'prontuario:projeto_concluir' projeto.pk %}" class="mt-3" data-confirmar="O projeto de vida de {{ acolhida.nome_exibicao }} será marcado como completo. Ele continua aceitando novos objetivos." data-confirmar-titulo="Marcar projeto como completo?" data-confirmar-botao="Marcar como completo">
+          {% csrf_token %}
+          <button class="btn btn-ouro btn-bloco" type="submit">{% icon "flag" %}Marcar como completo</button>
+        </form>
+        {% elif not request.user.is_superuser %}
+        <p class="texto-pequeno texto-fraco mt-2">Somente administradores podem marcar o projeto como completo.</p>
+        {% endif %}
+        {% endif %}
+      </div>
+    </section>
+  </aside>
+</div>

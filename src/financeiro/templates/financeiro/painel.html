@@ -1,0 +1,164 @@
+{% extends "core/base.html" %}
+{% block titulo %}Financeiro{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Financeiro · {{ resumo.mes|mes_ano }}</span>
+    <h1 class="titulo">Visão geral</h1>
+    <p class="subtitulo">Receitas e despesas da Casa de Acolhimento e da Confeitaria, saldos das contas e o que falta conciliar com o extrato.</p>
+  </div>
+  <div class="cabecalho__acoes">
+    <nav class="segmentado" aria-label="Mês">
+      <a href="?mes={{ mes_anterior|date:'Y-m' }}" aria-label="Mês anterior">{% icon "chevron-left" "icon-sm" %}</a>
+      <span class="is-active" style="padding:6px 12px; border-radius:7px">{{ resumo.mes|mes_ano|capfirst }}</span>
+      {% if mes_seguinte %}<a href="?mes={{ mes_seguinte|date:'Y-m' }}" aria-label="Mês seguinte">{% icon "chevron-right" "icon-sm" %}</a>{% endif %}
+    </nav>
+    <a class="btn btn-secundario" href="{% url 'financeiro:lancamento_novo' %}?tipo=receita">{% icon "trending-up" %}Receita</a>
+    <a class="btn btn-primario" href="{% url 'financeiro:lancamento_novo' %}?tipo=despesa">{% icon "trending-down" %}Despesa</a>
+  </div>
+</header>
+
+<section class="kpis" aria-label="Resumo do mês">
+  <a class="kpi kpi--salvia" href="{% url 'financeiro:lancamento_lista' %}?tipo=receita&amp;inicio={{ resumo.mes|date:'Y-m-d' }}&amp;fim={{ fim_mes|date:'Y-m-d' }}">
+    <span class="kpi__rotulo">{% icon "trending-up" %}Receitas{% if mes_atual %} do mês{% else %} em {{ resumo.mes|mes_ano:"curto" }}{% endif %}</span>
+    <span class="kpi__valor kpi__valor--md num">{{ resumo.receitas|brl }}</span>
+    <span class="kpi__contexto">{% for u in resumo.por_unidade %}{{ u.unidade.nome }}: {{ u.receitas|brl }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+  </a>
+  <a class="kpi" href="{% url 'financeiro:lancamento_lista' %}?tipo=despesa&amp;inicio={{ resumo.mes|date:'Y-m-d' }}&amp;fim={{ fim_mes|date:'Y-m-d' }}">
+    <span class="kpi__rotulo">{% icon "trending-down" %}Despesas{% if mes_atual %} do mês{% else %} em {{ resumo.mes|mes_ano:"curto" }}{% endif %}</span>
+    <span class="kpi__valor kpi__valor--md num">{{ resumo.despesas|brl }}</span>
+    <span class="kpi__contexto">{% for u in resumo.por_unidade %}{{ u.unidade.nome }}: {{ u.despesas|brl }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+  </a>
+  <a class="kpi" href="{% url 'financeiro:relatorio' %}?inicio={{ resumo.mes|date:'Y-m-d' }}&amp;fim={{ fim_mes|date:'Y-m-d' }}">
+    <span class="kpi__rotulo">{% icon "scale" %}Resultado{% if mes_atual %} do mês{% else %} em {{ resumo.mes|mes_ano:"curto" }}{% endif %}</span>
+    <span class="kpi__valor kpi__valor--md num {{ resumo.resultado|tom }}">{{ resumo.resultado|brl:"sinal" }}</span>
+    <span class="kpi__contexto">Receitas menos despesas lançadas</span>
+  </a>
+  <a class="kpi{% if resumo.movimentos_pendentes %} kpi--aviso{% endif %}" href="{% url 'financeiro:conciliacao' %}">
+    <span class="kpi__rotulo">{% icon "landmark" %}A conciliar</span>
+    <span class="kpi__valor kpi__valor--md num">{{ resumo.movimentos_pendentes }}</span>
+    <span class="kpi__contexto">Movimentos do extrato sem lançamento</span>
+  </a>
+</section>
+
+<div class="grade grade-principal secao">
+  <div class="pilha">
+    <section class="cartao">
+      <div class="cartao__cabecalho">
+        <div><h2 class="titulo-secao">Receitas e despesas</h2><p class="texto-secundario">Todas as unidades · 12 meses até {{ resumo.mes|mes_ano }}</p></div>
+        <div class="grafico-legenda"><span><i class="serie-receitas"></i>Receitas</span><span><i class="serie-despesas"></i>Despesas</span></div>
+      </div>
+      <div class="cartao__corpo">{% include "financeiro/_grafico_resultado.html" %}</div>
+    </section>
+
+    <div class="grade grade-2">
+      <section class="cartao">
+        <div class="cartao__cabecalho"><h2 class="titulo-secao">Despesas por categoria</h2><span class="texto-pequeno texto-fraco">{{ resumo.mes|mes_ano }}</span></div>
+        <div class="cartao__corpo">
+          {% if despesas_categoria %}
+          <div class="barras">
+            {% for linha in despesas_categoria %}
+            <div class="barras__linha" title="{{ linha.categoria__nome }}: {{ linha.total|brl }} ({{ linha.quantidade }} lançamento{{ linha.quantidade|pluralize }})">
+              <span class="barras__rotulo">{{ linha.categoria__nome }}</span>
+              <span class="barras__trilho"><span class="barras__preenchimento barras__preenchimento--ouro" style="width: {{ linha.largura|stringformat:'.1f' }}%; display:block"></span></span>
+              <span class="barras__valor">{{ linha.total|brl }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}<p class="texto-secundario">Nenhuma despesa lançada neste mês.</p>{% endif %}
+        </div>
+      </section>
+      <section class="cartao">
+        <div class="cartao__cabecalho"><h2 class="titulo-secao">Receitas por categoria</h2><span class="texto-pequeno texto-fraco">{{ resumo.mes|mes_ano }}</span></div>
+        <div class="cartao__corpo">
+          {% if receitas_categoria %}
+          <div class="barras">
+            {% for linha in receitas_categoria %}
+            <div class="barras__linha" title="{{ linha.categoria__nome }}: {{ linha.total|brl }}">
+              <span class="barras__rotulo">{{ linha.categoria__nome }}</span>
+              <span class="barras__trilho"><span class="barras__preenchimento barras__preenchimento--salvia" style="width: {{ linha.largura|stringformat:'.1f' }}%; display:block"></span></span>
+              <span class="barras__valor">{{ linha.total|brl }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}<p class="texto-secundario">Nenhuma receita lançada neste mês.</p>{% endif %}
+        </div>
+      </section>
+    </div>
+
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Últimos lançamentos</h2><a class="link-acao" href="{% url 'financeiro:lancamento_lista' %}">Ver todos{% icon "chevron-right" %}</a></div>
+      {% if recentes %}
+      <div class="tabela-wrap">
+        <table class="tabela tabela-compacta tabela-responsiva">
+          <tbody>
+            {% for l in recentes %}
+            <tr>
+              <td data-rotulo="Data" class="num nowrap texto-fraco" style="width:1%">{{ l.data|date:"d/m" }}</td>
+              <td data-rotulo="Lançamento"><a class="tabela__link" href="{% url 'financeiro:lancamento_editar' l.pk %}">{{ l.titulo }}</a><br><small class="texto-fraco">{{ l.categoria.nome }} · {{ l.unidade.nome }}</small></td>
+              <td data-rotulo="Valor" class="direita num forte {% if l.tipo == 'receita' %}valor-positivo{% else %}valor-negativo{% endif %}">{% if l.tipo == 'receita' %}+{% else %}−{% endif %}{{ l.valor|brl }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="vazio vazio--compacto"><p class="vazio__titulo">Nenhum lançamento ainda</p><p class="vazio__texto">Registre a primeira receita ou despesa, ou importe o extrato bancário.</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="pilha">
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Contas</h2><a class="link-acao" href="{% url 'financeiro:conta_lista' %}">Gerenciar</a></div>
+      <div class="cartao__corpo">
+        {% if contas %}
+        <ul class="lista">
+          {% for c in contas %}
+          <li class="lista__item" style="align-items:flex-start">
+            <span class="lista__icone{% if c.conta.tipo == 'banco' %} lista__icone--rosa{% elif c.conta.tipo == 'caixa' %} lista__icone--salvia{% else %} lista__icone--ouro{% endif %}">{% if c.conta.tipo == "banco" %}{% icon "landmark" %}{% elif c.conta.tipo == "caixa" %}{% icon "banknote" %}{% else %}{% icon "credit-card" %}{% endif %}</span>
+            <span class="lista__corpo">
+              <span class="lista__titulo">{{ c.conta.nome }}</span>
+              {% if c.saldo_extrato is not None %}
+              <span class="forte num" style="display:block; font-size:var(--t-md)">{{ c.saldo_extrato|brl }}</span>
+              <span class="texto-pequeno texto-fraco" style="display:block">Saldo no banco em {{ c.data_extrato|date:"d/m/Y" }}</span>
+              <span class="texto-pequeno texto-fraco" style="display:block">No sistema: {{ c.saldo|brl }}{% if c.pendentes %} · {{ c.pendentes }} a conciliar{% endif %}</span>
+              {% else %}
+              <span class="forte num {{ c.saldo|tom }}" style="display:block; font-size:var(--t-md)">{{ c.saldo|brl }}</span>
+              <span class="texto-pequeno texto-fraco" style="display:block">{{ c.conta.get_tipo_display }} · saldo no sistema</span>
+              {% endif %}
+            </span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="texto-secundario">Nenhuma conta cadastrada.</p>
+        <a class="btn btn-secundario btn-bloco mt-2" href="{% url 'financeiro:conta_nova' %}">{% icon "plus" %}Cadastrar conta</a>
+        {% endif %}
+        {% if ultima_importacao %}<p class="texto-pequeno texto-fraco mt-2">Último extrato importado em {{ ultima_importacao.importado_em|date:"d/m/Y" }} ({{ ultima_importacao.periodo_inicio|date:"d/m" }} a {{ ultima_importacao.periodo_fim|date:"d/m/Y" }}).</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">A pagar e a receber</h2></div>
+      <div class="cartao__corpo">
+        <dl class="dados">
+          <div><dt>A receber</dt><dd><a class="forte num" href="{% url 'financeiro:lancamento_lista' %}?tipo=receita&amp;situacao=pendente&amp;inicio=2000-01-01&amp;fim=2100-12-31">{{ a_receber_total|brl }}</a><br><small class="texto-fraco">{{ a_receber_quantidade }} lançamento{{ a_receber_quantidade|pluralize }}</small></dd></div>
+          <div><dt>A pagar</dt><dd><a class="forte num" href="{% url 'financeiro:lancamento_lista' %}?tipo=despesa&amp;situacao=pendente&amp;inicio=2000-01-01&amp;fim=2100-12-31">{{ a_pagar_total|brl }}</a><br><small class="texto-fraco">{{ a_pagar_quantidade }} lançamento{{ a_pagar_quantidade|pluralize }}</small></dd></div>
+        </dl>
+        {% if vencimentos %}
+        <ul class="lista mt-2">
+          {% for l in vencimentos %}
+          <li class="lista__item">
+            <span class="lista__icone{% if l.atrasado %} lista__icone--aviso{% endif %}">{% if l.tipo == "receita" %}{% icon "arrow-down-left" %}{% else %}{% icon "arrow-up-right" %}{% endif %}</span>
+            <span class="lista__corpo"><a class="lista__titulo" href="{% url 'financeiro:lancamento_editar' l.pk %}">{{ l.titulo }}</a><span class="lista__sub">{% if l.atrasado %}Venceu em {% else %}Vence em {% endif %}{{ l.vencimento|default:l.data|date:"d/m/Y" }}</span></span>
+            <span class="lista__extra forte num">{{ l.valor|brl }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="texto-secundario mt-2">Nada vencendo nos próximos 15 dias.</p>{% endif %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

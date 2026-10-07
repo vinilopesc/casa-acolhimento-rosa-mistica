@@ -1,0 +1,82 @@
+{% extends "core/base.html" %}
+{% block titulo %}Indicadores{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Acompanhamento institucional</span>
+    <h1 class="titulo">Indicadores</h1>
+    <p class="subtitulo">Calculados automaticamente a partir dos prontuários. Cada número informa o que conta: <strong>acolhidas</strong> são pessoas; <strong>acolhimentos</strong> são passagens pela Casa.</p>
+  </div>
+  <div class="cabecalho__acoes">
+    <a class="btn btn-secundario" href="{% url 'prontuario:indicadores_exportar' %}?{{ request.GET.urlencode }}" hx-boost="false">{% icon "download" %}Exportar planilha</a>
+    <button class="btn btn-secundario" type="button" data-imprimir>{% icon "printer" %}Imprimir</button>
+  </div>
+</header>
+
+<form class="cartao filtros" method="get" data-auto-enviar>
+  <div class="campo"><label class="campo__rotulo" for="f-inicio">De</label><input id="f-inicio" type="date" name="inicio" value="{{ inicio_periodo|date:'Y-m-d' }}"></div>
+  <div class="campo"><label class="campo__rotulo" for="f-fim">Até</label><input id="f-fim" type="date" name="fim" value="{{ fim_periodo|date:'Y-m-d' }}"></div>
+  <div class="campo filtros__busca"><label class="campo__rotulo" for="f-acolhida">Acolhida</label>
+    <select id="f-acolhida" name="acolhida"><option value="">Visão geral (todas)</option>{% for item in acolhidas %}<option value="{{ item.pk }}"{% if acolhida_selecionada.pk == item.pk %} selected{% endif %}>{{ item.nome_exibicao }} · {{ item.pk|id_publico }}</option>{% endfor %}</select>
+  </div>
+  <div class="filtros__acoes">
+    <a class="btn btn-fantasma btn-sm" href="?inicio={% now 'Y' %}-01-01&fim={% now 'Y-m-d' %}">Este ano</a>
+    <a class="btn btn-fantasma btn-sm" href="?">Este mês</a>
+  </div>
+</form>
+
+<p class="so-impressao mb-3"><strong>{{ nome_instituicao }}</strong> · Indicadores de {{ inicio_periodo|date:"d/m/Y" }} a {{ fim_periodo|date:"d/m/Y" }}{% if acolhida_selecionada %} · {{ acolhida_selecionada.nome_completo }}{% endif %}</p>
+
+<section class="kpis" aria-label="Indicadores do período">
+  {% for n in numeros %}
+  <article class="kpi{% if n.alerta %} kpi--aviso{% endif %}">
+    <span class="kpi__rotulo">{% icon n.icone %}{{ n.rotulo }}</span>
+    <span class="kpi__valor num">{% if n.valor is None %}—{% else %}{{ n.valor|numero }}{% if n.sufixo %}<small style="font-size:.5em; font-weight:600; letter-spacing:0">{{ n.sufixo }}</small>{% endif %}{% endif %}</span>
+    <span class="kpi__contexto">{{ n.contexto }} · <em>{{ n.unidade }}</em></span>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="cartao secao">
+  <div class="cartao__cabecalho">
+    <div><h2 class="titulo-secao">Entradas e saídas por mês</h2><p class="texto-secundario">Acolhimentos — 12 meses até {{ fim_periodo|mes_ano }}</p></div>
+    <div class="grafico-legenda"><span><i class="serie-entradas"></i>Entradas</span><span><i class="serie-saidas"></i>Saídas</span></div>
+  </div>
+  <div class="cartao__corpo">{% include "prontuario/_grafico_movimentacao.html" with serie=serie %}</div>
+</section>
+
+<div class="secao__cabecalho secao"><div><h2 class="titulo-secao-display">Perfil no período</h2><p class="texto-secundario">Acolhidas que estiveram na Casa em algum dia entre {{ inicio_periodo|date:"d/m/Y" }} e {{ fim_periodo|date:"d/m/Y" }}.</p></div></div>
+<div class="grade grade-2">
+  {% for dist in perfil %}
+  <section class="cartao">
+    <div class="cartao__cabecalho"><h3 class="titulo-secao">{{ dist.titulo }}</h3><span class="texto-pequeno texto-fraco">{{ dist.total }} {{ dist.unidade }}</span></div>
+    <div class="cartao__corpo">
+      {% if dist.total %}
+      <div class="barras">
+        {% for item in dist.itens %}
+        <div class="barras__linha" title="{{ item.rotulo }}: {{ item.quantidade }} ({{ item.percentual|pct:1 }})">
+          <span class="barras__rotulo">{{ item.rotulo }}</span>
+          <span class="barras__trilho"><span class="barras__preenchimento{% if item.rotulo == 'Não informado' %} barras__preenchimento--berinjela{% endif %}" style="width: {{ item.largura|stringformat:'.1f' }}%; display:block"></span></span>
+          <span class="barras__valor">{{ item.quantidade }} · {{ item.percentual|pct }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<p class="texto-secundario">Sem registros no período.</p>{% endif %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<section class="cartao secao">
+  <div class="cartao__cabecalho"><div><h2 class="titulo-secao">Motivos de saída</h2><p class="texto-secundario">Saídas no período. Uma saída pode ter mais de um motivo, sem prioridade entre eles.</p></div><span class="texto-pequeno texto-fraco">{{ motivos_saida.total }} {{ motivos_saida.unidade }}</span></div>
+  <div class="cartao__corpo">
+    {% if motivos_saida.total %}
+    <div class="barras">
+      {% for item in motivos_saida.itens %}
+      <div class="barras__linha"><span class="barras__rotulo">{{ item.rotulo }}</span><span class="barras__trilho"><span class="barras__preenchimento barras__preenchimento--ouro" style="width: {{ item.largura|stringformat:'.1f' }}%; display:block"></span></span><span class="barras__valor">{{ item.quantidade }}</span></div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="texto-secundario">Nenhuma saída registrada no período.</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

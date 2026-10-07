@@ -1,0 +1,2 @@
+Coloque aqui, temporariamente, planilhas e extratos a importar pela linha de comando.
+Os arquivos desta pasta não são versionados (dados financeiros reais).

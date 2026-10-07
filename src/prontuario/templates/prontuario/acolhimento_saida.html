@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% block titulo %}{% if correcao %}Corrigir saída{% else %}Registrar saída{% endif %} · {{ episodio.acolhida.nome_exibicao }}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'prontuario:acolhida_detalhe' episodio.acolhida_id %}">{% icon "arrow-left" %}Prontuário {{ episodio.acolhida_id|id_publico }}</a>
+    <span class="sobretitulo">{{ episodio.acolhida.nome_exibicao }} · acolhimento desde {{ episodio.data_entrada|date:"d/m/Y" }}</span>
+    <h1 class="titulo">{% if correcao %}Corrigir saída{% else %}Registrar saída{% endif %}</h1>
+    <p class="subtitulo">{% if correcao %}Data, motivos e observações podem ser corrigidos. A versão anterior fica registrada no histórico de alterações.{% else %}A saída encerra este acolhimento. Se a acolhida voltar, um novo acolhimento será aberto no mesmo prontuário.{% endif %}</p>
+  </div>
+</header>
+<form method="post" class="cartao" novalidate style="max-width: 860px">
+  {% csrf_token %}
+  <div class="cartao__corpo">
+    {% form_errors form %}
+    <div class="empilha">
+      <div style="max-width: 260px">{% field form.data_saida %}</div>
+      {% field form.motivos %}
+      {% field form.observacoes_saida %}
+    </div>
+    {% if not form.fields.motivos.queryset %}<div class="aviso aviso--aviso mt-3">{% icon "triangle-alert" %}<div><strong>Nenhum motivo de saída ativo</strong><a href="{% url 'prontuario:motivo_lista' %}">Cadastre os motivos de saída</a> antes de registrar a saída.</div></div>{% endif %}
+  </div>
+  <div class="cartao__rodape">
+    <a class="btn btn-fantasma" href="{% url 'prontuario:acolhida_detalhe' episodio.acolhida_id %}">Cancelar</a>
+    {% if correcao %}
+    <button class="btn btn-primario" type="submit">{% icon "check" %}Salvar correção</button>
+    {% else %}
+    <button class="btn btn-perigo" type="submit" data-confirmar="O acolhimento de {{ episodio.acolhida.nome_exibicao }} será encerrado. Confira a data e os motivos antes de confirmar." data-confirmar-titulo="Encerrar acolhimento?" data-confirmar-botao="Registrar saída" data-confirmar-perigo>{% icon "door-closed" %}Registrar saída</button>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

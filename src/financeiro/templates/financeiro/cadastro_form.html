@@ -1,0 +1,28 @@
+{% extends "core/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{{ voltar }}">{% icon "arrow-left" %}Voltar</a>
+    <span class="sobretitulo">{{ sobretitulo }}</span>
+    <h1 class="titulo">{{ titulo }}</h1>
+    {% if explicacao %}<p class="subtitulo">{{ explicacao }}</p>{% endif %}
+  </div>
+  {% if link_extra %}<div class="cabecalho__acoes"><a class="btn btn-secundario" href="{{ link_extra.0 }}">{% icon "arrow-left-right" %}{{ link_extra.1 }}</a></div>{% endif %}
+</header>
+<form method="post" class="cartao" novalidate style="max-width: 860px">
+  {% csrf_token %}
+  <div class="cartao__corpo">
+    {% form_errors form %}
+    <div class="form-grade">
+      {% for campo in form %}
+      {% if campo.widget_type == "textarea" or campo.widget_type == "radioselect" or campo.widget_type == "checkbox" %}{% field campo largo=True %}{% else %}{% field campo %}{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  <div class="cartao__rodape">
+    <a class="btn btn-fantasma" href="{{ voltar }}">Cancelar</a>
+    <button class="btn btn-primario" type="submit">{% icon "check" %}Salvar</button>
+  </div>
+</form>
+{% endblock %}

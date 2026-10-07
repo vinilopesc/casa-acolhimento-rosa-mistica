@@ -1,0 +1,26 @@
+<section class="cartao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha">
+    <div>
+      <h2 class="titulo-secao">Histórico inicial</h2>
+      <p class="texto-secundario">{% if historico_inicial %}Registro único do prontuário, atualizado ao longo da trajetória. Última atualização em {{ historico_inicial.atualizado_em|date:"d/m/Y \à\s H:i" }} por {{ historico_inicial.atualizado_por.nome_exibicao }}{% if historico_inicial.atualizado_por.funcao_equipe %} ({{ historico_inicial.atualizado_por.funcao_equipe }}){% endif %}.{% else %}Ainda não registrado.{% endif %}</p>
+    </div>
+    <a class="btn btn-secundario btn-sm" href="{% url 'prontuario:historico_inicial_editar' acolhida.pk %}">{% icon "pencil" %}{% if historico_inicial %}Atualizar{% else %}Registrar{% endif %}</a>
+  </div>
+  <div class="cartao__corpo">
+    {% if historico_inicial %}
+    <div class="empilha">
+      <div><h3 class="sobretitulo">Relato da assistente social</h3><p class="texto-longo">{{ historico_inicial.relato_inicial }}</p></div>
+      <hr>
+      <div class="grade grade-2">
+        <div><h3 class="sobretitulo">Demanda inicial</h3><p class="texto-longo{% if not historico_inicial.demanda_inicial %} texto-longo--vazio{% endif %}">{{ historico_inicial.demanda_inicial|default:"Não informada." }}</p></div>
+        <div><h3 class="sobretitulo">Situação social</h3><p class="texto-longo{% if not historico_inicial.situacao_social %} texto-longo--vazio{% endif %}">{{ historico_inicial.situacao_social|default:"Não informada." }}</p></div>
+      </div>
+      <hr>
+      <div><h3 class="sobretitulo">Observações</h3><p class="texto-longo{% if not historico_inicial.observacoes %} texto-longo--vazio{% endif %}">{{ historico_inicial.observacoes|default:"Sem observações." }}</p></div>
+    </div>
+    <p class="texto-secundario mt-4">{% icon "history" "icon-sm" %} As versões anteriores deste histórico ficam na aba <a href="?aba=alteracoes">Alterações</a>.</p>
+    {% else %}
+    <div class="vazio vazio--compacto"><span class="vazio__icone">{% icon "file-text" "icon-lg" %}</span><p class="vazio__titulo">Histórico inicial não registrado</p><a class="btn btn-primario" href="{% url 'prontuario:historico_inicial_editar' acolhida.pk %}">Registrar histórico inicial</a></div>
+    {% endif %}
+  </div>
+</section>

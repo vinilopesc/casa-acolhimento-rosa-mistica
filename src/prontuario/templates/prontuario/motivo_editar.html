@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block titulo %}Renomear motivo{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'prontuario:motivo_lista' %}">{% icon "arrow-left" %}Motivos de saída</a>
+    <span class="sobretitulo">Cadastros</span>
+    <h1 class="titulo">Renomear motivo</h1>
+    <p class="subtitulo">As saídas já registradas continuam com o texto “{{ motivo.descricao }}”.</p>
+  </div>
+</header>
+<form method="post" class="cartao" novalidate style="max-width:640px">
+  {% csrf_token %}
+  <div class="cartao__corpo">{% form_errors form %}{% field form.descricao %}</div>
+  <div class="cartao__rodape">
+    <a class="btn btn-fantasma" href="{% url 'prontuario:motivo_lista' %}">Cancelar</a>
+    <button class="btn btn-primario" type="submit">{% icon "check" %}Salvar</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#2d2236">
+  <title>{% block titulo %}Entrar{% endblock %} · Rosa Mística</title>
+  <link rel="icon" href="{% static 'core/img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="preload" href="{% static 'core/fonts/cormorant-garamond-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'core/css/app.css' %}">
+  <script src="{% static 'core/js/app.js' %}" defer></script>
+</head>
+<body>
+  <main class="acesso">
+    <section class="acesso__arte" aria-hidden="true">
+      <a class="marca" href="{% url 'login' %}" tabindex="-1">{% include "core/components/marca.html" %}<span><span class="marca__nome">Rosa Mística</span><span class="marca__sub">Casa de Acolhimento</span></span></a>
+      <img class="acesso__rosas" src="{% static 'core/img/rosas.svg' %}" alt="">
+      <div>
+        <p class="acesso__citacao">Cada passagem pela Casa é parte de <em>uma história inteira</em>.</p>
+        <p class="acesso__nota mt-3">Prontuário das acolhidas, acompanhamento mensal e gestão financeira da Casa e da Confeitaria.</p>
+      </div>
+    </section>
+    <section class="acesso__form">{% block conteudo %}{% endblock %}</section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{% extends "core/base.html" %}
+{% block titulo %}Importar extrato{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'financeiro:conciliacao' %}">{% icon "arrow-left" %}Conciliação bancária</a>
+    <span class="sobretitulo">Financeiro</span>
+    <h1 class="titulo">Importar extrato</h1>
+    <p class="subtitulo">Os movimentos entram como pendentes na conciliação. Reimportar o mesmo arquivo (ou um período que se sobrepõe) não duplica movimentos.</p>
+  </div>
+</header>
+
+<div class="grade grade-principal">
+  <form method="post" enctype="multipart/form-data" class="cartao" novalidate hx-boost="false">
+    {% csrf_token %}
+    <div class="cartao__corpo">
+      {% form_errors form %}
+      <div class="empilha">
+        {% field form.conta %}
+        {% field form.arquivo %}
+      </div>
+    </div>
+    <div class="cartao__rodape">
+      <a class="btn btn-fantasma" href="{% url 'financeiro:conciliacao' %}">Cancelar</a>
+      <button class="btn btn-primario" type="submit">{% icon "upload" %}Importar movimentos</button>
+    </div>
+  </form>
+
+  <aside class="cartao cartao--plano" style="background:var(--superficie-2)">
+    <div class="cartao__corpo">
+      <h2 class="titulo-secao mb-2">Formatos aceitos</h2>
+      <ul class="lista">
+        <li class="lista__item"><span class="lista__icone lista__icone--salvia">{% icon "file-spreadsheet" %}</span><span class="lista__corpo"><span class="lista__titulo">Planilha do extrato (.xlsx)</span><span class="lista__sub" style="white-space:normal">Colunas Data, Histórico, Pagador/Favorecido, Crédito, Débito e Saldo, como o extrato Sicoob de setembro/2026.</span></span></li>
+        <li class="lista__item"><span class="lista__icone lista__icone--rosa">{% icon "landmark" %}</span><span class="lista__corpo"><span class="lista__titulo">OFX (.ofx)</span><span class="lista__sub" style="white-space:normal">Exportado pelo internet banking: Sicoob → Extrato → Exportar → OFX.</span></span></li>
+      </ul>
+      <p class="texto-pequeno texto-fraco mt-2">Use sempre o mesmo formato para uma conta: a deduplicação compara movimentos do mesmo tipo de arquivo.</p>
+    </div>
+  </aside>
+</div>
+
+{% if importacoes %}
+<section class="cartao secao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Importações anteriores</h2></div>
+  <div class="tabela-wrap">
+    <table class="tabela tabela-compacta tabela-responsiva">
+      <thead><tr><th>Importado em</th><th>Conta</th><th>Arquivo</th><th>Período</th><th class="direita">Novos</th><th class="direita">Repetidos</th><th>Saldo final</th></tr></thead>
+      <tbody>
+        {% for i in importacoes %}
+        <tr>
+          <td data-rotulo="Importado em" class="num"><a href="{% url 'financeiro:extrato_detalhe' i.pk %}">{{ i.importado_em|date:"d/m/Y H:i" }}</a><br><small class="texto-fraco">{{ i.importado_por.nome_exibicao }}</small></td>
+          <td data-rotulo="Conta">{{ i.conta.nome }}</td>
+          <td data-rotulo="Arquivo">{{ i.arquivo_nome|truncatechars:40 }}</td>
+          <td data-rotulo="Período" class="num">{{ i.periodo_inicio|date:"d/m" }} a {{ i.periodo_fim|date:"d/m/Y" }}</td>
+          <td data-rotulo="Novos" class="direita num">{{ i.movimentos_novos }}</td>
+          <td data-rotulo="Repetidos" class="direita num">{{ i.movimentos_repetidos }}</td>
+          <td data-rotulo="Saldo final">{% if i.diferenca_saldo is None %}<span class="texto-fraco">—</span>{% elif i.diferenca_saldo == 0 %}<span class="selo selo--salvia">Confere</span>{% else %}<span class="selo selo--perigo">Diferença {{ i.diferenca_saldo|brl }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

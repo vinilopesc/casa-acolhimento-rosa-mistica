@@ -1,0 +1,47 @@
+{% extends "core/base.html" %}
+{% block titulo %}Registro de acessos{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Administração · LGPD</span>
+    <h1 class="titulo">Registro de acessos</h1>
+    <p class="subtitulo">Entradas no sistema, tentativas recusadas, consultas e impressões de prontuários, exportações e mudanças na equipe. Os registros não podem ser alterados nem apagados.</p>
+  </div>
+</header>
+
+<form class="cartao filtros" method="get" data-auto-enviar>
+  <div class="campo">
+    <label class="campo__rotulo" for="filtro-tipo">Evento</label>
+    <select id="filtro-tipo" name="tipo"><option value="">Todos os eventos</option>{% for valor, rotulo in tipos %}<option value="{{ valor }}"{% if tipo == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select>
+  </div>
+  <div class="campo">
+    <label class="campo__rotulo" for="filtro-usuario">Pessoa</label>
+    <select id="filtro-usuario" name="usuario"><option value="">Toda a equipe</option>{% for u in usuarios %}<option value="{{ u.pk }}"{% if usuario_id == u.pk|stringformat:"d" %} selected{% endif %}>{{ u.nome_exibicao }}</option>{% endfor %}</select>
+  </div>
+</form>
+
+<section class="cartao">
+  {% if pagina.object_list %}
+  <div class="tabela-wrap">
+    <table class="tabela tabela-compacta tabela-responsiva">
+      <thead><tr><th>Data e hora</th><th>Evento</th><th>Pessoa</th><th>Prontuário</th><th>Detalhe</th><th>IP</th></tr></thead>
+      <tbody>
+        {% for evento in pagina %}
+        <tr>
+          <td data-rotulo="Data e hora" class="num">{{ evento.ocorrido_em|date:"d/m/Y H:i:s" }}</td>
+          <td data-rotulo="Evento">{% if evento.tipo == "login_falhou" or evento.tipo == "login_bloqueado" %}<span class="selo selo--perigo">{{ evento.get_tipo_display }}</span>{% elif evento.tipo == "login" or evento.tipo == "logout" %}<span class="selo">{{ evento.get_tipo_display }}</span>{% else %}<span class="selo selo--rosa">{{ evento.get_tipo_display }}</span>{% endif %}</td>
+          <td data-rotulo="Pessoa">{% if evento.usuario %}{{ evento.usuario.nome_exibicao }}{% else %}<span class="texto-fraco">{{ evento.usuario_informado|default:"—" }}</span>{% endif %}</td>
+          <td data-rotulo="Prontuário">{% if evento.acolhida %}<a href="{% url 'prontuario:acolhida_detalhe' evento.acolhida.pk %}">{{ evento.acolhida.pk|id_publico }}</a>{% else %}—{% endif %}</td>
+          <td data-rotulo="Detalhe">{{ evento.detalhe|default:"—" }}</td>
+          <td data-rotulo="IP" class="num texto-fraco">{{ evento.ip|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/components/paginacao.html" %}
+  {% else %}
+  <div class="vazio"><span class="vazio__icone">{% icon "shield-check" "icon-lg" %}</span><p class="vazio__titulo">Nenhum evento com estes filtros</p></div>
+  {% endif %}
+</section>
+{% endblock %}

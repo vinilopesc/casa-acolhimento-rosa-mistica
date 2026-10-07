@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block titulo %}Histórico inicial · {{ acolhida.nome_exibicao }}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}?aba=historico">{% icon "arrow-left" %}Prontuário {{ acolhida.pk|id_publico }}</a>
+    <span class="sobretitulo">{{ acolhida.nome_exibicao }}</span>
+    <h1 class="titulo">{% if form.instance.pk %}Atualizar histórico inicial{% else %}Registrar histórico inicial{% endif %}</h1>
+    <p class="subtitulo">O histórico inicial é um registro único do prontuário. A versão anterior de cada campo fica guardada no histórico de alterações.</p>
+  </div>
+</header>
+<form method="post" novalidate data-avisar-saida>
+  {% csrf_token %}
+  {% form_errors form %}
+  <section class="cartao bloco-form"><div class="cartao__corpo">
+    {% include "prontuario/_campos_historico.html" %}
+  </div></section>
+  <div class="form-acoes form-acoes--fixas">
+    <a class="btn btn-fantasma" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}?aba=historico">Cancelar</a>
+    <button class="btn btn-primario" type="submit">{% icon "check" %}Salvar histórico inicial</button>
+  </div>
+</form>
+{% endblock %}

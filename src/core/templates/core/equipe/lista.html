@@ -1,0 +1,72 @@
+{% extends "core/base.html" %}
+{% block titulo %}Equipe{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Administração</span>
+    <h1 class="titulo">Equipe</h1>
+    <p class="subtitulo">Contas de acesso, função na Casa e módulos liberados para cada pessoa. A função identifica a autoria dos registros; os módulos definem o que a pessoa pode abrir.</p>
+  </div>
+  <div class="cabecalho__acoes">
+    <a class="btn btn-secundario" href="{% url 'equipe:acessos' %}">{% icon "shield-check" %}Registro de acessos</a>
+    <a class="btn btn-primario" href="{% url 'equipe:nova' %}">{% icon "user-plus" %}Nova conta</a>
+  </div>
+</header>
+
+<form class="cartao filtros" method="get" data-auto-enviar>
+  <div class="campo filtros__busca">
+    <label class="campo__rotulo" for="filtro-q">Buscar</label>
+    <input id="filtro-q" type="search" name="q" value="{{ termo }}" placeholder="Nome, usuário ou função">
+  </div>
+</form>
+
+<section class="cartao">
+  {% if usuarios %}
+  <div class="tabela-wrap">
+    <table class="tabela tabela-responsiva">
+      <thead><tr><th>Pessoa</th><th>Função</th><th>Módulos</th><th>Último acesso</th><th>Situação</th><th class="acoes"><span class="sr-only">Ações</span></th></tr></thead>
+      <tbody>
+        {% for usuario in usuarios %}
+        <tr>
+          <td data-rotulo="Pessoa"><div class="tabela__principal"><span class="avatar avatar--sm{% if not usuario.is_active %} avatar--claro{% endif %}">{{ usuario.iniciais }}</span><span><strong>{{ usuario.nome_exibicao }}</strong><small>{{ usuario.username }}{% if usuario.email %} · {{ usuario.email }}{% endif %}</small></span></div></td>
+          <td data-rotulo="Função">{{ usuario.funcao_equipe|default:"—" }}</td>
+          <td data-rotulo="Módulos">
+            <span class="linha-flex linha-flex--quebra">
+            {% if usuario.is_superuser %}<span class="selo selo--escuro selo--sem-ponto">Administrador</span>{% else %}
+              {% if usuario.pode_acessar_prontuario %}<span class="selo selo--rosa">Prontuário</span>{% endif %}
+              {% if usuario.pode_acessar_financeiro %}<span class="selo selo--ouro">Financeiro</span>{% endif %}
+              {% if not usuario.pode_acessar_prontuario and not usuario.pode_acessar_financeiro %}<span class="texto-fraco">Nenhum</span>{% endif %}
+            {% endif %}
+            </span>
+          </td>
+          <td data-rotulo="Último acesso" class="num">{{ usuario.last_login|date:"d/m/Y H:i"|default:"Nunca entrou" }}</td>
+          <td data-rotulo="Situação">{% if usuario.is_active %}<span class="selo selo--salvia">Ativa</span>{% else %}<span class="selo">Desativada</span>{% endif %}</td>
+          <td class="acoes">
+            <details class="suspenso" data-suspenso>
+              <summary class="btn btn-fantasma btn-icone btn-sm" aria-label="Ações para {{ usuario.nome_exibicao }}">{% icon "ellipsis" %}</summary>
+              <div class="suspenso__painel">
+                <a class="suspenso__item" href="{% url 'equipe:editar' usuario.pk %}">{% icon "user-pen" %}Editar conta</a>
+                <a class="suspenso__item" href="{% url 'equipe:senha' usuario.pk %}">{% icon "key-round" %}Redefinir senha</a>
+                {% if usuario.pk != request.user.pk %}
+                <div class="suspenso__separador"></div>
+                <form method="post" action="{% url 'equipe:situacao' usuario.pk %}"
+                      data-confirmar="{% if usuario.is_active %}{{ usuario.nome_exibicao }} deixará de conseguir entrar no sistema. Os registros feitos por esta conta continuam preservados.{% else %}{{ usuario.nome_exibicao }} voltará a conseguir entrar com a senha atual.{% endif %}"
+                      data-confirmar-titulo="{% if usuario.is_active %}Desativar conta?{% else %}Reativar conta?{% endif %}"
+                      data-confirmar-botao="{% if usuario.is_active %}Desativar{% else %}Reativar{% endif %}"{% if usuario.is_active %} data-confirmar-perigo{% endif %}>
+                  {% csrf_token %}
+                  <button class="suspenso__item{% if usuario.is_active %} suspenso__item--perigo{% endif %}" type="submit">{% if usuario.is_active %}{% icon "user-x" %}Desativar conta{% else %}{% icon "user-check" %}Reativar conta{% endif %}</button>
+                </form>
+                {% endif %}
+              </div>
+            </details>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="vazio"><span class="vazio__icone">{% icon "users-round" "icon-lg" %}</span><p class="vazio__titulo">Nenhuma conta encontrada</p><p class="vazio__texto">Ajuste a busca ou crie uma nova conta para a equipe.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

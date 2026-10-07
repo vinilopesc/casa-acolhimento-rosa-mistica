@@ -1,0 +1,85 @@
+{% extends "core/base.html" %}
+{% block titulo %}Acolhidas{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Prontuários</span>
+    <h1 class="titulo">Acolhidas</h1>
+    <p class="subtitulo">Cada mulher tem um único prontuário, com todas as passagens pela Casa. Antes de cadastrar, procure pelo nome: ela pode já ter sido acolhida.</p>
+  </div>
+  <div class="cabecalho__acoes">
+    <a class="btn btn-secundario" href="{% url 'prontuario:acolhida_exportar' %}?{{ request.GET.urlencode }}" hx-boost="false">{% icon "download" %}Exportar planilha</a>
+    <a class="btn btn-primario" href="{% url 'prontuario:acolhida_nova' %}">{% icon "user-plus" %}Cadastrar acolhida</a>
+  </div>
+</header>
+
+<nav class="abas" aria-label="Situação">
+  <a class="abas__item{% if situacao == 'todas' %} is-active{% endif %}" href="{% querystring situacao='todas' pagina=None %}">Todas <span class="abas__contagem">{{ contagens.todas }}</span></a>
+  <a class="abas__item{% if situacao == 'na-casa' %} is-active{% endif %}" href="{% querystring situacao='na-casa' pagina=None %}">Na Casa <span class="abas__contagem">{{ contagens.na_casa }}</span></a>
+  <a class="abas__item{% if situacao == 'egressas' %} is-active{% endif %}" href="{% querystring situacao='egressas' pagina=None %}">Egressas <span class="abas__contagem">{{ contagens.egressas }}</span></a>
+</nav>
+
+<form class="cartao filtros" method="get" data-auto-enviar role="search">
+  <input type="hidden" name="situacao" value="{{ situacao }}">
+  <div class="campo filtros__busca">
+    <label class="campo__rotulo" for="filtro-q">Buscar</label>
+    <input id="filtro-q" type="search" name="q" value="{{ termo }}" placeholder="Nome, nome social, CPF ou ID (#12)" autocomplete="off">
+  </div>
+  <div class="campo">
+    <label class="campo__rotulo" for="filtro-ordem">Ordenar por</label>
+    <select id="filtro-ordem" name="ordem">
+      <option value="nome"{% if ordem == "nome" %} selected{% endif %}>Nome</option>
+      <option value="entrada"{% if ordem == "entrada" %} selected{% endif %}>Entrada mais recente</option>
+      <option value="recentes"{% if ordem == "recentes" %} selected{% endif %}>Cadastro mais recente</option>
+      <option value="id"{% if ordem == "id" %} selected{% endif %}>ID do cadastro</option>
+    </select>
+  </div>
+</form>
+
+<section class="cartao">
+  {% if pagina.object_list %}
+  <div class="tabela-wrap">
+    <table class="tabela tabela-responsiva">
+      <thead><tr><th>Acolhida</th><th>Idade</th><th>Situação</th><th>Passagens</th><th class="acoes"><span class="sr-only">Ações</span></th></tr></thead>
+      <tbody>
+        {% for acolhida in pagina %}
+        <tr>
+          <td data-rotulo="Acolhida">
+            <div class="tabela__principal">
+              <span class="avatar avatar--sm{% if not acolhida.acolhimento_aberto_id %} avatar--claro{% endif %}">{{ acolhida.nome_exibicao|iniciais }}</span>
+              <span><a class="tabela__link" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}">{{ acolhida.nome_exibicao }}</a><small><span class="id-cadastro">{{ acolhida.pk|id_publico }}</span>{% if acolhida.nome_social %} · {{ acolhida.nome_completo }}{% endif %}</small></span>
+            </div>
+          </td>
+          <td data-rotulo="Idade" class="num">{% if acolhida.idade is not None %}{{ acolhida.idade }} anos{% else %}<span class="texto-fraco">—</span>{% endif %}</td>
+          <td data-rotulo="Situação">
+            {% if acolhida.acolhimento_aberto_id %}<span class="selo selo--salvia">Na Casa desde {{ acolhida.entrada_aberta|date:"d/m/Y" }}</span>
+            {% elif acolhida.ultima_saida %}<span class="selo">Saiu em {{ acolhida.ultima_saida|date:"d/m/Y" }}</span>
+            {% else %}<span class="selo selo--aviso">Sem acolhimento</span>{% endif %}
+          </td>
+          <td data-rotulo="Passagens" class="num">{{ acolhida.total_acolhimentos }}</td>
+          <td class="acoes">
+            <a class="btn btn-fantasma btn-sm" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}">Abrir prontuário{% icon "chevron-right" %}</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/components/paginacao.html" %}
+  {% elif termo %}
+  <div class="vazio">
+    <span class="vazio__icone">{% icon "search" "icon-lg" %}</span>
+    <p class="vazio__titulo">Nenhuma acolhida encontrada</p>
+    <p class="vazio__texto">Nenhum prontuário corresponde a “{{ termo }}”. Confira a grafia ou procure pelo nome social.</p>
+    <a class="btn btn-primario" href="{% url 'prontuario:acolhida_nova' %}?nome={{ termo|urlencode }}">{% icon "user-plus" %}Cadastrar “{{ termo|truncatechars:30 }}”</a>
+  </div>
+  {% else %}
+  <div class="vazio">
+    <span class="vazio__icone">{% icon "users" "icon-lg" %}</span>
+    <p class="vazio__titulo">{% if situacao == "na-casa" %}Nenhuma acolhida na Casa agora{% elif situacao == "egressas" %}Nenhuma acolhida egressa{% else %}Nenhum prontuário cadastrado{% endif %}</p>
+    <p class="vazio__texto">O cadastro abre o prontuário e o primeiro acolhimento, com a data de entrada e o histórico inicial da assistente social.</p>
+    <a class="btn btn-primario" href="{% url 'prontuario:acolhida_nova' %}">{% icon "user-plus" %}Cadastrar acolhida</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

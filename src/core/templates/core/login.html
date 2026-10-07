@@ -1,0 +1,18 @@
+{% extends "core/base_acesso.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<div class="acesso__caixa">
+  <span class="sobretitulo">Acesso da equipe</span>
+  <h1 class="titulo">Entrar no sistema</h1>
+  <p class="subtitulo">Use o usuário e a senha fornecidos pela gestão da Casa.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% form_errors form %}
+    {% field form.username %}
+    {% field form.password %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-primario btn-bloco" type="submit">Entrar</button>
+  </form>
+  <p class="acesso__seguranca">{% icon "lock" "icon-sm" %}<span>Os prontuários contêm dados pessoais sensíveis. Cada acesso fica registrado com usuário, data e hora.</span></p>
+</div>
+{% endblock %}

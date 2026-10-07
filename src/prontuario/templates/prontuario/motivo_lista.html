@@ -1,0 +1,48 @@
+{% extends "core/base.html" %}
+{% block titulo %}Motivos de saída{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Cadastros</span>
+    <h1 class="titulo">Motivos de saída</h1>
+    <p class="subtitulo">Opções usadas para classificar o encerramento de um acolhimento. Renomear ou desativar um motivo não muda as saídas já registradas: cada saída guarda o texto usado na época.</p>
+  </div>
+</header>
+
+<div class="grade grade-principal">
+  <section class="cartao">
+    {% if motivos %}
+    <div class="tabela-wrap">
+      <table class="tabela tabela-responsiva">
+        <thead><tr><th>Motivo</th><th>Usado em</th><th>Último uso</th><th>Situação</th><th class="acoes"><span class="sr-only">Ações</span></th></tr></thead>
+        <tbody>
+          {% for motivo in motivos %}
+          <tr>
+            <td data-rotulo="Motivo"><strong{% if not motivo.ativo %} class="texto-fraco"{% endif %}>{{ motivo.descricao }}</strong></td>
+            <td data-rotulo="Usado em" class="num">{{ motivo.quantidade_usos }} saída{{ motivo.quantidade_usos|pluralize }}</td>
+            <td data-rotulo="Último uso" class="num">{{ motivo.ultimo_uso|date:"d/m/Y"|default:"—" }}</td>
+            <td data-rotulo="Situação">{% if motivo.ativo %}<span class="selo selo--salvia">Ativo</span>{% else %}<span class="selo">Desativado</span>{% endif %}</td>
+            <td class="acoes">
+              <a class="btn btn-fantasma btn-sm" href="{% url 'prontuario:motivo_editar' motivo.pk %}">{% icon "pencil" %}Renomear</a>
+              <form method="post" action="{% url 'prontuario:motivo_alternar' motivo.pk %}" style="display:inline">{% csrf_token %}
+                <button class="btn btn-fantasma btn-sm" type="submit">{% if motivo.ativo %}{% icon "ban" %}Desativar{% else %}{% icon "rotate-ccw" %}Reativar{% endif %}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="vazio"><span class="vazio__icone">{% icon "door-open" "icon-lg" %}</span><p class="vazio__titulo">Nenhum motivo cadastrado</p><p class="vazio__texto">A saída exige pelo menos um motivo. Cadastre as opções usadas pela Casa.</p></div>
+    {% endif %}
+  </section>
+
+  <form method="post" class="cartao" novalidate>
+    {% csrf_token %}
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Novo motivo</h2></div>
+    <div class="cartao__corpo">{% field form.descricao %}</div>
+    <div class="cartao__rodape"><button class="btn btn-primario" type="submit">{% icon "plus" %}Cadastrar motivo</button></div>
+  </form>
+</div>
+{% endblock %}

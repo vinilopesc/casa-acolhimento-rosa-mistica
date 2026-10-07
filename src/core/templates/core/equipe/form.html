@@ -1,0 +1,51 @@
+{% extends "core/base.html" %}
+{% block titulo %}{% if usuario %}Editar conta{% else %}Nova conta{% endif %}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'equipe:lista' %}">{% icon "arrow-left" %}Equipe</a>
+    <span class="sobretitulo">Administração</span>
+    <h1 class="titulo">{% if usuario %}{{ usuario.nome_exibicao }}{% else %}Nova conta da equipe{% endif %}</h1>
+    <p class="subtitulo">{% if usuario %}Altere dados, função e módulos liberados. A senha é redefinida em uma página própria.{% else %}Cada pessoa tem sua própria conta: assim o sistema registra quem fez cada alteração.{% endif %}</p>
+  </div>
+</header>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% form_errors form %}
+  <section class="cartao bloco-form"><div class="cartao__corpo">
+    <div class="bloco-form__titulo"><span class="bloco-form__icone">{% icon "id-card" %}</span><div><h2 class="titulo-secao">Identificação</h2><p>Nome e função aparecem na autoria dos registros do prontuário.</p></div></div>
+    <div class="form-grade">
+      {% field form.first_name %}
+      {% field form.last_name %}
+      {% field form.funcao_equipe %}
+      {% field form.email %}
+      {% field form.username %}
+    </div>
+  </div></section>
+
+  {% if form.senha %}
+  <section class="cartao bloco-form"><div class="cartao__corpo">
+    <div class="bloco-form__titulo"><span class="bloco-form__icone">{% icon "key-round" %}</span><div><h2 class="titulo-secao">Senha inicial</h2><p>Entregue a senha pessoalmente e peça que a pessoa a troque em “Minha conta” no primeiro acesso.</p></div></div>
+    <div class="form-grade">
+      {% field form.senha %}
+      {% field form.confirmacao %}
+    </div>
+  </div></section>
+  {% endif %}
+
+  <section class="cartao bloco-form"><div class="cartao__corpo">
+    <div class="bloco-form__titulo"><span class="bloco-form__icone">{% icon "shield-check" %}</span><div><h2 class="titulo-secao">Acesso</h2><p>Libere somente o que a pessoa precisa para o seu trabalho.</p></div></div>
+    <div class="empilha">
+      {% field form.is_superuser %}
+      {% field form.pode_acessar_prontuario %}
+      {% field form.pode_acessar_financeiro %}
+    </div>
+  </div></section>
+
+  <div class="form-acoes">
+    <a class="btn btn-fantasma" href="{% url 'equipe:lista' %}">Cancelar</a>
+    <button class="btn btn-primario" type="submit">{% icon "check" %}{% if usuario %}Salvar conta{% else %}Criar conta{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

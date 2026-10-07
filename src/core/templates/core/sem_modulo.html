@@ -1,0 +1,9 @@
+{% extends "core/base.html" %}
+{% block titulo %}Sem acesso{% endblock %}
+{% block conteudo %}
+<div class="erro-pagina"><div class="vazio">
+  <span class="vazio__icone">{% icon "lock" "icon-lg" %}</span>
+  <h1 class="vazio__titulo">Sua conta ainda não tem módulos liberados</h1>
+  <p class="vazio__texto">Peça a uma administradora da Casa para liberar o acesso ao prontuário ou ao financeiro na página Equipe.</p>
+</div></div>
+{% endblock %}

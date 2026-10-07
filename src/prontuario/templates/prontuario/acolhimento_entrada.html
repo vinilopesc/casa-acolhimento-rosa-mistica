@@ -1,0 +1,31 @@
+{% extends "core/base.html" %}
+{% block titulo %}Registrar retorno · {{ acolhida.nome_exibicao }}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}">{% icon "arrow-left" %}Prontuário {{ acolhida.pk|id_publico }}</a>
+    <span class="sobretitulo">{{ acolhida.nome_exibicao }}</span>
+    <h1 class="titulo">{% if ultimo %}Registrar retorno{% else %}Registrar entrada{% endif %}</h1>
+    <p class="subtitulo">{% if ultimo %}Abre um novo acolhimento no mesmo prontuário. A passagem anterior (saída em {{ ultimo.data_saida|date:"d/m/Y" }}) continua preservada.{% else %}Abre o primeiro acolhimento deste prontuário.{% endif %}</p>
+  </div>
+</header>
+<form method="post" novalidate data-avisar-saida>
+  {% csrf_token %}
+  {% if entrada_form.errors or historico_form.errors %}
+  <div class="erros-form" role="alert">{% icon "circle-alert" %}<div>{% for erro in entrada_form.non_field_errors %}<div>{{ erro }}</div>{% empty %}<div>Revise os campos destacados abaixo.</div>{% endfor %}</div></div>
+  {% endif %}
+  <section class="cartao bloco-form"><div class="cartao__corpo">
+    <div class="bloco-form__titulo"><span class="bloco-form__icone">{% icon "door-open" %}</span><div><h2 class="titulo-secao">Entrada e atendimento</h2><p>A data de entrada não pode ser anterior à última saída.</p></div></div>
+    {% include "prontuario/_campos_entrada.html" with form=entrada_form %}
+  </div></section>
+  <section class="cartao bloco-form"><div class="cartao__corpo">
+    <div class="bloco-form__titulo"><span class="bloco-form__icone">{% icon "file-text" %}</span><div><h2 class="titulo-secao">Histórico inicial</h2><p>Revise e atualize o relato considerando a situação atual. O texto anterior fica no histórico de alterações.</p></div></div>
+    {% include "prontuario/_campos_historico.html" with form=historico_form %}
+  </div></section>
+  <div class="form-acoes form-acoes--fixas">
+    <a class="btn btn-fantasma" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}">Cancelar</a>
+    <button class="btn btn-primario" type="submit">{% icon "door-open" %}Abrir novo acolhimento</button>
+  </div>
+</form>
+{% include "prontuario/_sugestoes.html" %}
+{% endblock %}

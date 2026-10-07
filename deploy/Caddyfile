@@ -1,0 +1,14 @@
+# Proxy reverso com HTTPS automático (Let's Encrypt) para o domínio em $DOMINIO.
+# Os cabeçalhos de segurança (HSTS, CSP etc.) são enviados pela aplicação.
+{$DOMINIO} {
+	encode zstd gzip
+
+	header -Server
+
+	# Limite de upload compatível com a aplicação (extratos e planilhas de até 5 MB).
+	request_body {
+		max_size 6MB
+	}
+
+	reverse_proxy web:8000
+}

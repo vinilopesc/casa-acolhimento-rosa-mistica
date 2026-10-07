@@ -1,0 +1,1 @@
+{% for chave, opcoes in sugestoes.items %}<datalist id="sugestoes-{{ chave }}">{% for opcao in opcoes %}<option value="{{ opcao }}"></option>{% endfor %}</datalist>{% endfor %}

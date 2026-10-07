@@ -1,0 +1,38 @@
+{% extends "core/base.html" %}
+{% block titulo %}Relatórios de {{ mes|mes_ano }}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'prontuario:relatorio_lista' %}">{% icon "arrow-left" %}Relatórios mensais</a>
+    <span class="sobretitulo">Acompanhamento do mês</span>
+    <h1 class="titulo">Relatórios de <em>{{ mes|mes_ano }}</em></h1>
+    <p class="subtitulo">Acolhidas que estão na Casa agora e a situação do relatório deste mês.</p>
+  </div>
+</header>
+
+{% if presentes %}
+<section class="cartao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha">
+    <h2 class="titulo-secao">{{ pendentes|length }} pendente{{ pendentes|length|pluralize }} de {{ presentes|length }}</h2>
+    <div class="progresso" style="width:min(260px,40%)" role="progressbar" aria-label="Relatórios registrados" aria-valuemin="0" aria-valuemax="{{ presentes|length }}" aria-valuenow="{{ registrados }}"><div class="progresso__barra" style="width: {% widthratio registrados presentes|length 100 %}%"></div></div>
+  </div>
+  <ul class="lista cartao__corpo" style="padding-top:4px; padding-bottom:4px">
+    {% for item in presentes %}
+    <li class="lista__item">
+      <span class="avatar avatar--sm{% if not item.pendente %} avatar--claro{% endif %}">{{ item.acolhida.nome_exibicao|iniciais }}</span>
+      <span class="lista__corpo"><a class="lista__titulo" href="{% url 'prontuario:acolhida_detalhe' item.acolhida.pk %}">{{ item.acolhida.nome_exibicao }}</a><span class="lista__sub">Na Casa desde {{ item.acolhimento.data_entrada|date:"d/m/Y" }}</span></span>
+      {% if item.pendente %}
+      <span class="selo selo--ouro">Pendente</span>
+      <a class="btn btn-primario btn-sm" href="{% url 'prontuario:relatorio_novo' item.acolhida.pk %}">{% icon "pencil" %}Escrever</a>
+      {% else %}
+      <span class="selo selo--salvia">Registrado</span>
+      <a class="btn btn-fantasma btn-sm" href="{% url 'prontuario:relatorio_novo' item.acolhida.pk %}">Abrir</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<section class="cartao"><div class="vazio"><span class="vazio__icone">{% icon "house" "icon-lg" %}</span><p class="vazio__titulo">Nenhuma acolhida na Casa agora</p><p class="vazio__texto">Os relatórios mensais são esperados para quem tem acolhimento aberto.</p></div></section>
+{% endif %}
+{% endblock %}

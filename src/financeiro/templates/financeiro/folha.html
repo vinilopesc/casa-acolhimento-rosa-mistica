@@ -1,0 +1,83 @@
+{% extends "core/base.html" %}
+{% block titulo %}Folha de pagamento{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Financeiro</span>
+    <h1 class="titulo">Folha de pagamento</h1>
+    <p class="subtitulo">Custo mensal de cada colaborador(a) com encargos, pela fórmula da planilha FOPAG: salário-base + FGTS ({{ parametros.fgts_percentual|numero:2 }}%) + 13º (salário ÷ 12) + férias (13º × {{ parametros.fator_ferias|numero:2 }}).</p>
+  </div>
+  <div class="cabecalho__acoes">
+    <a class="btn btn-secundario" href="{% url 'financeiro:colaborador_novo' %}">{% icon "user-plus" %}Colaborador(a)</a>
+    <form method="post" action="{% url 'financeiro:folha_gerar' %}" class="linha-flex" data-confirmar="Será criado um lançamento de despesa “a pagar” por colaborador ativo, na categoria Folha de pagamento. Quem já tem a folha do mês lançada não é duplicado." data-confirmar-titulo="Gerar a folha do mês?" data-confirmar-botao="Gerar lançamentos">
+      {% csrf_token %}
+      <label class="sr-only" for="mes-folha">Mês</label>
+      <input class="entrada" id="mes-folha" type="month" name="mes" value="{{ mes|date:'Y-m' }}" style="width:auto; min-height:40px">
+      <button class="btn btn-primario" type="submit">{% icon "hand-coins" %}Gerar folha do mês</button>
+    </form>
+  </div>
+</header>
+
+<section class="kpis kpis--3 mb-3">
+  <div class="kpi"><span class="kpi__rotulo">{% icon "users" %}Colaboradores ativos</span><span class="kpi__valor num">{{ total_ativos }}</span><span class="kpi__contexto">Cadastrados na folha</span></div>
+  <div class="kpi"><span class="kpi__rotulo">{% icon "banknote" %}Salários-base</span><span class="kpi__valor kpi__valor--md num">{{ total_salarios|brl }}</span></div>
+  <div class="kpi"><span class="kpi__rotulo">{% icon "hand-coins" %}Custo mensal com encargos</span><span class="kpi__valor kpi__valor--md num">{{ total|brl }}</span><span class="kpi__contexto">Valor lançado ao gerar a folha</span></div>
+</section>
+
+<section class="cartao">
+  {% if linhas %}
+  <div class="tabela-wrap">
+    <table class="tabela tabela-responsiva">
+      <thead><tr><th>Colaborador(a)</th><th>Unidade</th><th class="direita">Salário-base</th><th class="direita">FGTS</th><th class="direita">13º</th><th class="direita">Férias</th><th class="direita">Custo total</th><th>{{ mes|mes_ano:"curto" }}</th><th class="acoes"></th></tr></thead>
+      <tbody>
+        {% for l in linhas %}
+        <tr{% if not l.colaborador.ativo %} style="opacity:.55"{% endif %}>
+          <td data-rotulo="Colaborador(a)"><strong style="font-weight:600">{{ l.colaborador.nome }}</strong>{% if l.colaborador.funcao %}<br><small class="texto-fraco">{{ l.colaborador.funcao }}</small>{% endif %}{% if not l.colaborador.ativo %} <span class="selo">Desligado(a)</span>{% endif %}</td>
+          <td data-rotulo="Unidade">{{ l.colaborador.unidade.nome }}</td>
+          <td data-rotulo="Salário-base" class="direita num">{{ l.salario|brl }}</td>
+          <td data-rotulo="FGTS" class="direita num">{{ l.fgts|brl }}</td>
+          <td data-rotulo="13º" class="direita num">{{ l.decimo_terceiro|brl }}</td>
+          <td data-rotulo="Férias" class="direita num">{{ l.ferias|brl }}</td>
+          <td data-rotulo="Custo total" class="direita num forte">{{ l.total|brl }}</td>
+          <td data-rotulo="{{ mes|mes_ano:'curto' }}">{% if l.gerado_mes %}<span class="selo selo--salvia">Lançada</span>{% elif l.colaborador.ativo %}<span class="selo selo--aviso">Não lançada</span>{% else %}—{% endif %}</td>
+          <td class="acoes">
+            <details class="suspenso" data-suspenso><summary class="btn btn-fantasma btn-icone btn-sm" aria-label="Ações">{% icon "ellipsis" %}</summary>
+              <div class="suspenso__painel">
+                <a class="suspenso__item" href="{% url 'financeiro:colaborador_editar' l.colaborador.pk %}">{% icon "pencil" %}Editar</a>
+                <form method="post" action="{% url 'financeiro:colaborador_alternar' l.colaborador.pk %}">{% csrf_token %}<button class="suspenso__item" type="submit">{% if l.colaborador.ativo %}{% icon "user-x" %}Desligar da folha{% else %}{% icon "user-check" %}Reativar{% endif %}</button></form>
+              </div>
+            </details>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="vazio"><span class="vazio__icone">{% icon "hand-coins" "icon-lg" %}</span><p class="vazio__titulo">Nenhum colaborador cadastrado</p><p class="vazio__texto">Cadastre quem recebe salário pela Casa ou pela Confeitaria para calcular o custo com encargos e gerar a folha todo mês.</p><a class="btn btn-primario" href="{% url 'financeiro:colaborador_novo' %}">{% icon "user-plus" %}Cadastrar colaborador(a)</a></div>
+  {% endif %}
+</section>
+
+<div class="grade grade-2 secao">
+  <section class="cartao">
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Folhas geradas</h2></div>
+    <div class="cartao__corpo">
+      {% if historico %}
+      <ul class="lista">{% for h in historico %}<li class="lista__item"><span class="lista__icone lista__icone--ouro">{% icon "calendar-check" %}</span><span class="lista__corpo"><a class="lista__titulo" href="{% url 'financeiro:lancamento_lista' %}?inicio={{ h.data|date:'Y-m' }}-01&amp;fim={{ h.data|date:'Y-m-d' }}&amp;q=Salário">{{ h.data|mes_ano|capfirst }}</a><span class="lista__sub">{{ h.n }} lançamento{{ h.n|pluralize }}</span></span><span class="lista__extra forte num">{{ h.total|brl }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="texto-secundario">Nenhuma folha gerada ainda.</p>{% endif %}
+    </div>
+  </section>
+  <section class="cartao">
+    <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao">Parâmetros do cálculo</h2></div>
+    {% if request.user.is_superuser %}
+    <form method="post" action="{% url 'financeiro:folha_parametros' %}" novalidate>
+      {% csrf_token %}
+      <div class="cartao__corpo"><div class="form-grade">{% field parametros_form.fgts_percentual %}{% field parametros_form.fator_ferias %}</div></div>
+      <div class="cartao__rodape"><button class="btn btn-secundario" type="submit">{% icon "check" %}Salvar parâmetros</button></div>
+    </form>
+    {% else %}
+    <div class="cartao__corpo"><p class="texto-secundario">FGTS de {{ parametros.fgts_percentual|numero:2 }}% e fator de férias {{ parametros.fator_ferias|numero:2 }}. Somente administradores alteram os parâmetros.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

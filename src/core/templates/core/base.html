@@ -1,0 +1,145 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#2d2236">
+  <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true,"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"scrollIntoViewOnBoost":true,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}'>
+  <title>{% block titulo %}Início{% endblock %} · Rosa Mística</title>
+  <link rel="icon" href="{% static 'core/img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="preload" href="{% static 'core/fonts/public-sans-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'core/fonts/cormorant-garamond-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'core/css/app.css' %}">
+  {% block estilos %}{% endblock %}
+  <script src="{% static 'core/vendor/htmx.min.js' %}" defer></script>
+  <script src="{% static 'core/js/app.js' %}" defer></script>
+</head>
+<body hx-boost="true" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+  <div class="carregando-barra" aria-hidden="true"></div>
+  <div class="app">
+    <aside class="menu" id="menu" aria-label="Navegação principal">
+      <a class="marca" href="{% url 'inicio' %}">
+        {% include "core/components/marca.html" %}
+        <span><span class="marca__nome">Rosa Mística</span><span class="marca__sub">Casa de Acolhimento</span></span>
+      </a>
+
+      {% if acesso.prontuario %}
+      <nav class="menu__grupo" aria-labelledby="menu-acolhimento">
+        <div class="menu__titulo" id="menu-acolhimento">Acolhimento</div>
+        <a class="menu__item {% nav_ativo 'prontuario:painel' %}" href="{% url 'prontuario:painel' %}">{% icon "layout-dashboard" %}Painel</a>
+        <a class="menu__item {% nav_ativo 'prontuario:acolhida' 'prontuario:acolhimento' 'prontuario:projeto' 'prontuario:objetivo' 'prontuario:historico' %}" href="{% url 'prontuario:acolhida_lista' %}">{% icon "users" %}Acolhidas</a>
+        <a class="menu__item {% nav_ativo 'prontuario:relatorio' %}" href="{% url 'prontuario:relatorio_lista' %}">{% icon "notebook-pen" %}Relatórios mensais{% if contagens_nav.relatorios_pendentes %}<span class="menu__contagem menu__contagem--ouro" title="Acolhidas sem relatório neste mês">{{ contagens_nav.relatorios_pendentes }}</span>{% endif %}</a>
+        <a class="menu__item {% nav_ativo 'prontuario:indicadores' %}" href="{% url 'prontuario:indicadores' %}">{% icon "chart-pie" %}Indicadores</a>
+      </nav>
+      {% endif %}
+
+      {% if acesso.financeiro %}
+      <nav class="menu__grupo" aria-labelledby="menu-financeiro">
+        <div class="menu__titulo" id="menu-financeiro">Financeiro</div>
+        <a class="menu__item {% nav_ativo 'financeiro:painel' %}" href="{% url 'financeiro:painel' %}">{% icon "wallet" %}Visão geral</a>
+        <a class="menu__item {% nav_ativo 'financeiro:lancamento' %}" href="{% url 'financeiro:lancamento_lista' %}">{% icon "arrow-left-right" %}Lançamentos</a>
+        <a class="menu__item {% nav_ativo 'financeiro:conciliacao' 'financeiro:extrato' 'financeiro:movimento' %}" href="{% url 'financeiro:conciliacao' %}">{% icon "landmark" %}Conciliação bancária{% if contagens_nav.movimentos_pendentes %}<span class="menu__contagem" title="Movimentos do extrato ainda não conciliados">{{ contagens_nav.movimentos_pendentes }}</span>{% endif %}</a>
+        <a class="menu__item {% nav_ativo 'financeiro:relatorio' %}" href="{% url 'financeiro:relatorio' %}">{% icon "chart-column" %}Relatórios</a>
+        <a class="menu__item {% nav_ativo 'financeiro:folha' 'financeiro:colaborador' %}" href="{% url 'financeiro:folha' %}">{% icon "hand-coins" %}Folha de pagamento</a>
+      </nav>
+      {% endif %}
+
+      {% if acesso.prontuario or acesso.financeiro %}
+      <nav class="menu__grupo" aria-labelledby="menu-cadastros">
+        <div class="menu__titulo" id="menu-cadastros">Cadastros</div>
+        {% if acesso.prontuario %}<a class="menu__item {% nav_ativo 'prontuario:motivo' %}" href="{% url 'prontuario:motivo_lista' %}">{% icon "door-open" %}Motivos de saída</a>{% endif %}
+        {% if acesso.financeiro %}
+        <a class="menu__item {% nav_ativo 'financeiro:categoria' %}" href="{% url 'financeiro:categoria_lista' %}">{% icon "tags" %}Categorias</a>
+        <a class="menu__item {% nav_ativo 'financeiro:conta' %}" href="{% url 'financeiro:conta_lista' %}">{% icon "piggy-bank" %}Contas e caixa</a>
+        <a class="menu__item {% nav_ativo 'financeiro:contato' %}" href="{% url 'financeiro:contato_lista' %}">{% icon "building-2" %}Fornecedores e contatos</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+
+      {% if acesso.administracao %}
+      <nav class="menu__grupo" aria-labelledby="menu-admin">
+        <div class="menu__titulo" id="menu-admin">Administração</div>
+        <a class="menu__item {% nav_ativo 'equipe:lista' 'equipe:nova' 'equipe:editar' 'equipe:senha' %}" href="{% url 'equipe:lista' %}">{% icon "users-round" %}Equipe</a>
+        <a class="menu__item {% nav_ativo 'equipe:acessos' %}" href="{% url 'equipe:acessos' %}">{% icon "shield-check" %}Registro de acessos</a>
+      </nav>
+      {% endif %}
+
+      <div class="menu__rodape">
+        <a class="perfil" href="{% url 'minha_conta' %}" title="Minha conta">
+          <span class="avatar">{{ request.user.iniciais }}</span>
+          <span class="perfil__info"><span class="perfil__nome">{{ request.user.nome_exibicao }}</span><span class="perfil__funcao">{{ request.user.funcao_equipe|default:"Equipe" }}</span></span>
+        </a>
+        <a class="menu__sair" href="{% url 'ajuda' %}" style="text-decoration:none">{% icon "book-open" %}Ajuda e manual</a>
+        <form method="post" action="{% url 'logout' %}" hx-boost="false">{% csrf_token %}
+          <button class="menu__sair" type="submit">{% icon "log-out" %}Sair do sistema</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="principal">
+      <header class="barra" id="barra">
+        <button class="btn btn-fantasma btn-icone barra__menu" type="button" data-alternar-menu aria-controls="menu" aria-expanded="false">{% icon "menu" titulo="Abrir menu" %}</button>
+        {% if acesso.prontuario %}
+        <div class="busca" role="search" data-busca>
+          {% icon "search" %}
+          <label class="sr-only" for="busca-global">Buscar acolhida por nome ou ID</label>
+          <input class="busca__campo" id="busca-global" type="search" name="q" placeholder="Buscar acolhida por nome ou ID" autocomplete="off"
+                 hx-get="{% url 'busca' %}" hx-trigger="input changed delay:200ms, focus" hx-target="#busca-resultados" hx-swap="innerHTML" hx-sync="this:queue last" hx-boost="false"
+                 aria-controls="busca-resultados" aria-autocomplete="list">
+          <kbd class="busca__atalho" aria-hidden="true">/</kbd>
+          <div class="busca__resultados" id="busca-resultados" role="listbox" aria-label="Resultados da busca"></div>
+        </div>
+        {% endif %}
+        <div class="barra__acoes">
+          {% block barra_acoes %}
+          {% if acesso.prontuario or acesso.financeiro %}
+          <details class="suspenso" data-suspenso>
+            <summary class="btn btn-primario">{% icon "plus" %}<span>Novo</span></summary>
+            <div class="suspenso__painel">
+              {% if acesso.prontuario %}
+              <a class="suspenso__item" href="{% url 'prontuario:acolhida_nova' %}">{% icon "user-plus" %}Acolhida</a>
+              <a class="suspenso__item" href="{% url 'prontuario:relatorio_lista' %}?pendentes=1">{% icon "notebook-pen" %}Relatório mensal</a>
+              {% endif %}
+              {% if acesso.financeiro %}
+              {% if acesso.prontuario %}<div class="suspenso__separador"></div>{% endif %}
+              <a class="suspenso__item" href="{% url 'financeiro:lancamento_novo' %}?tipo=despesa">{% icon "trending-down" %}Despesa</a>
+              <a class="suspenso__item" href="{% url 'financeiro:lancamento_novo' %}?tipo=receita">{% icon "trending-up" %}Receita</a>
+              <a class="suspenso__item" href="{% url 'financeiro:extrato_importar' %}">{% icon "upload" %}Importar extrato</a>
+              {% endif %}
+            </div>
+          </details>
+          {% endif %}
+          {% endblock %}
+        </div>
+      </header>
+
+      <main class="conteudo" id="conteudo" tabindex="-1">
+        {% block conteudo %}{% endblock %}
+      </main>
+      <footer class="rodape-app">{{ nome_instituicao }} · Dados protegidos — acesso registrado</footer>
+    </div>
+  </div>
+
+  <div class="notificacoes" id="notificacoes" aria-live="polite" aria-atomic="false">
+    {% for message in messages %}
+    <div class="notificacao notificacao--{{ message.tags|default:'info' }}" role="status" data-notificacao>
+      {% if message.tags == "error" %}{% icon "circle-alert" %}{% elif message.tags == "warning" %}{% icon "triangle-alert" %}{% else %}{% icon "circle-check" %}{% endif %}
+      <span class="notificacao__texto">{{ message }}</span>
+      <button class="notificacao__fechar" type="button" data-fechar-notificacao>{% icon "x" titulo="Fechar aviso" %}</button>
+    </div>
+    {% endfor %}
+  </div>
+
+  <dialog class="modal" id="modal" aria-labelledby="modal-titulo"><div id="modal-conteudo"></div></dialog>
+  <dialog class="modal" id="confirmacao" aria-labelledby="confirmacao-titulo">
+    <div class="modal__cabecalho"><h2 class="modal__titulo" id="confirmacao-titulo">Confirmar ação</h2></div>
+    <div class="modal__corpo"><p class="texto-secundario" data-confirmacao-texto></p></div>
+    <div class="modal__rodape">
+      <button class="btn btn-secundario" type="button" data-confirmacao-cancelar>Cancelar</button>
+      <button class="btn btn-primario" type="button" data-confirmacao-ok>Confirmar</button>
+    </div>
+  </dialog>
+</body>
+</html>

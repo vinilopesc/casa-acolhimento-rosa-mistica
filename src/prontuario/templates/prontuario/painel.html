@@ -1,0 +1,159 @@
+{% extends "core/base.html" %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">{% now "l, j \d\e F" %}</span>
+    <h1 class="titulo">Painel da Casa</h1>
+  </div>
+  <div class="cabecalho__acoes">
+    <a class="btn btn-secundario" href="{% url 'prontuario:indicadores' %}">{% icon "chart-pie" %}Indicadores</a>
+    <a class="btn btn-primario" href="{% url 'prontuario:acolhida_nova' %}">{% icon "user-plus" %}Cadastrar acolhida</a>
+  </div>
+</header>
+
+<section class="cartao cartao--destaque terco" aria-labelledby="hoje-titulo">
+  <div class="cartao__corpo">
+    <div class="destaque-dia">
+      <div class="linha-flex" style="align-items:flex-end; gap:18px">
+        <span class="destaque-dia__numero num">{{ total_presentes }}</span>
+        <p class="destaque-dia__frase" id="hoje-titulo">{% if total_presentes == 1 %}mulher acolhida<br>na Casa <em>hoje</em>{% else %}mulheres acolhidas<br>na Casa <em>hoje</em>{% endif %}</p>
+      </div>
+      <dl class="dados dados--3 dados--linha" style="min-width:min(100%,420px)">
+        <div><dt>Entradas em {{ mes|mes_ano }}</dt><dd class="forte num">{{ entradas_mes }}</dd></div>
+        <div><dt>Saídas em {{ mes|mes_ano }}</dt><dd class="forte num">{{ saidas_mes }}</dd></div>
+        <div><dt>Relatórios do mês</dt><dd class="forte num">{{ relatorios_mes }} de {{ relatorios_esperados }}</dd></div>
+      </dl>
+    </div>
+    {% if presentes %}
+    <div class="terco__contas" role="list" aria-label="Acolhidas na Casa hoje">
+      {% for item in presentes %}
+      <a class="terco__conta{% if item.nova %} is-nova{% endif %}{% if item.pendente %} is-pendente{% endif %}" role="listitem"
+         href="{% url 'prontuario:acolhida_detalhe' item.acolhida.pk %}" data-nome="{{ item.acolhida.nome_exibicao }}"
+         aria-label="{{ item.acolhida.nome_exibicao }}, na Casa desde {{ item.acolhimento.data_entrada|date:'d/m/Y' }}{% if item.pendente %}, relatório do mês pendente{% endif %}">
+        {{ item.acolhida.nome_exibicao|iniciais }}
+        <span class="terco__nome" aria-hidden="true">{{ item.acolhida.nome_exibicao }} · {{ item.acolhimento.dias }} dia{{ item.acolhimento.dias|pluralize }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="terco__rodape">
+      <span><i style="background:var(--petala); box-shadow: inset 0 0 0 1px rgba(156,61,98,.25)"></i>Cada conta é uma acolhida — passe o mouse para ver o nome</span>
+      <span><i style="background:var(--ouro)"></i>Relatório de {{ mes|mes_ano }} ainda não registrado</span>
+      <span><i style="box-shadow: inset 0 0 0 2px var(--rosa)"></i>Chegou nos últimos 15 dias</span>
+    </div>
+    {% else %}
+    <div class="vazio vazio--compacto" style="align-items:flex-start; text-align:left; padding-left:0">
+      <p class="texto-secundario">Nenhum acolhimento aberto no momento. Quando uma mulher chegar à Casa, cadastre a acolhida ou registre o retorno no prontuário dela.</p>
+      <a class="btn btn-primario" href="{% url 'prontuario:acolhida_nova' %}">{% icon "user-plus" %}Cadastrar acolhida</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<div class="grade grade-principal secao">
+  <div class="pilha">
+    <section class="cartao" aria-labelledby="pendencias-titulo">
+      <div class="cartao__cabecalho cartao__cabecalho--linha">
+        <div>
+          <h2 class="titulo-secao" id="pendencias-titulo">Pendências de {{ pendencias.mes|mes_ano }}</h2>
+          <p class="texto-secundario">O que falta registrar nos prontuários das acolhidas que estão na Casa.</p>
+        </div>
+        {% if pendencias.total %}<span class="selo selo--ouro">{{ pendencias.total }} pendência{{ pendencias.total|pluralize:"s" }}</span>{% else %}<span class="selo selo--salvia">Tudo em dia</span>{% endif %}
+      </div>
+      <div class="cartao__corpo">
+        {% if pendencias.total %}
+        <ul class="lista">
+          {% for acolhida in pendencias.sem_relatorio %}
+          <li class="lista__item">
+            <span class="lista__icone lista__icone--ouro">{% icon "notebook-pen" %}</span>
+            <span class="lista__corpo"><a class="lista__titulo" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}">{{ acolhida.nome_exibicao }}</a><span class="lista__sub">Relatório mensal de {{ pendencias.mes|mes_ano }} não registrado</span></span>
+            <a class="btn btn-secundario btn-sm" href="{% url 'prontuario:relatorio_novo' acolhida.pk %}">Escrever relatório</a>
+          </li>
+          {% endfor %}
+          {% for episodio in pendencias.documentacao %}
+          <li class="lista__item">
+            <span class="lista__icone lista__icone--aviso">{% icon "id-card" %}</span>
+            <span class="lista__corpo"><a class="lista__titulo" href="{% url 'prontuario:acolhida_detalhe' episodio.acolhida.pk %}">{{ episodio.acolhida.nome_exibicao }}</a><span class="lista__sub">Documentação {{ episodio.get_situacao_documentacao_display|lower }}</span></span>
+            <a class="btn btn-fantasma btn-sm" href="{% url 'prontuario:acolhimento_editar' episodio.pk %}">Atualizar</a>
+          </li>
+          {% endfor %}
+          {% for acolhida in pendencias.sem_projeto %}
+          <li class="lista__item">
+            <span class="lista__icone lista__icone--rosa">{% icon "target" %}</span>
+            <span class="lista__corpo"><a class="lista__titulo" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}">{{ acolhida.nome_exibicao }}</a><span class="lista__sub">Projeto de vida sem objetivos cadastrados</span></span>
+            <a class="btn btn-fantasma btn-sm" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}?aba=projeto">Abrir projeto</a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="vazio vazio--compacto"><span class="vazio__icone">{% icon "check-check" "icon-lg" %}</span><p class="vazio__titulo">Nenhuma pendência neste mês</p><p class="vazio__texto">Relatórios, documentação e projetos de vida das acolhidas presentes estão registrados.</p></div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="cartao" aria-labelledby="movimentacao-titulo">
+      <div class="cartao__cabecalho">
+        <div>
+          <h2 class="titulo-secao" id="movimentacao-titulo">Entradas e saídas</h2>
+          <p class="texto-secundario">Acolhimentos iniciados e encerrados nos últimos 12 meses.</p>
+        </div>
+        <div class="grafico-legenda"><span><i class="serie-entradas"></i>Entradas</span><span><i class="serie-saidas"></i>Saídas</span></div>
+      </div>
+      <div class="cartao__corpo">
+        {% include "prontuario/_grafico_movimentacao.html" with serie=serie %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="pilha">
+    <section class="cartao">
+      <div class="cartao__cabecalho"><h2 class="titulo-secao">Relatórios de {{ mes|mes_ano }}</h2><a class="link-acao" href="{% url 'prontuario:relatorio_lista' %}?pendentes=1">Ver pendentes</a></div>
+      <div class="cartao__corpo">
+        <div class="linha-flex linha-flex--entre mb-2"><span class="texto-secundario">{{ relatorios_mes }} de {{ relatorios_esperados }} acolhida{{ relatorios_esperados|pluralize }} com relatório</span></div>
+        <div class="progresso" role="progressbar" aria-valuemin="0" aria-valuemax="{{ relatorios_esperados }}" aria-valuenow="{{ relatorios_mes }}" aria-label="Relatórios do mês"><div class="progresso__barra" style="width: {% if relatorios_esperados %}{% widthratio relatorios_mes relatorios_esperados 100 %}{% else %}0{% endif %}%"></div></div>
+        {% if relatorios_recentes %}
+        <ul class="lista mt-3">
+          {% for relatorio in relatorios_recentes %}
+          <li><a class="lista__item" href="{% url 'prontuario:relatorio_detalhe' relatorio.pk %}">
+            <span class="avatar avatar--sm avatar--claro">{{ relatorio.acolhida.nome_exibicao|iniciais }}</span>
+            <span class="lista__corpo"><span class="lista__titulo">{{ relatorio.acolhida.nome_exibicao }}</span><span class="lista__sub">{{ relatorio.mes|mes_ano }} · por {{ relatorio.atualizado_por.nome_exibicao }}</span></span>
+            <span class="lista__extra">{{ relatorio.atualizado_em|date:"d/m" }}</span>
+          </a></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </section>
+
+    {% if pendencias.aniversariantes %}
+    <section class="cartao">
+      <div class="cartao__cabecalho"><h2 class="titulo-secao">Aniversariantes do mês</h2>{% icon "cake-slice" "texto-fraco" %}</div>
+      <div class="cartao__corpo">
+        <ul class="lista">
+          {% for acolhida in pendencias.aniversariantes %}
+          <li><a class="lista__item" href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}">
+            <span class="lista__icone lista__icone--ouro">{% icon "flower-2" %}</span>
+            <span class="lista__corpo"><span class="lista__titulo">{{ acolhida.nome_exibicao }}</span><span class="lista__sub">{{ acolhida.data_nascimento|date:"d \d\e F" }}</span></span>
+          </a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if financeiro %}
+    <section class="cartao">
+      <div class="cartao__cabecalho"><h2 class="titulo-secao">Financeiro de {{ financeiro.mes|mes_ano }}</h2><a class="link-acao" href="{% url 'financeiro:painel' %}">Abrir</a></div>
+      <div class="cartao__corpo">
+        <dl class="dados">
+          <div><dt>Receitas</dt><dd class="forte num">{{ financeiro.receitas|brl }}</dd></div>
+          <div><dt>Despesas</dt><dd class="forte num">{{ financeiro.despesas|brl }}</dd></div>
+          <div class="largo"><dt>Resultado</dt><dd class="forte num {{ financeiro.resultado|tom }}">{{ financeiro.resultado|brl:"sinal" }}</dd></div>
+        </dl>
+        {% if financeiro.movimentos_pendentes %}<a class="aviso aviso--info mt-3" href="{% url 'financeiro:conciliacao' %}" style="text-decoration:none">{% icon "landmark" %}<span><strong>{{ financeiro.movimentos_pendentes }} movimento{{ financeiro.movimentos_pendentes|pluralize }} do extrato</strong>aguardando conciliação</span></a>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "core/base.html" %}
+{% block titulo %}{% if relatorio %}Corrigir relatório{% else %}Novo relatório{% endif %} · {{ acolhida.nome_exibicao }}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% if relatorio %}{% url 'prontuario:relatorio_detalhe' relatorio.pk %}{% else %}{% url 'prontuario:acolhida_detalhe' acolhida.pk %}?aba=relatorios{% endif %}">{% icon "arrow-left" %}{% if relatorio %}Relatório de {{ relatorio.mes|mes_ano }}{% else %}Prontuário {{ acolhida.pk|id_publico }}{% endif %}</a>
+    <span class="sobretitulo">{{ acolhida.nome_exibicao }}</span>
+    <h1 class="titulo">{% if relatorio %}Corrigir relatório mensal{% else %}Novo relatório mensal{% endif %}</h1>
+    <p class="subtitulo">{% if relatorio %}A versão atual (v{{ relatorio.versao }}) será preservada no histórico de correções, com o seu nome e o horário.{% else %}Um relatório por mês para cada acolhida. Apenas o resumo é obrigatório.{% endif %}</p>
+  </div>
+</header>
+
+<div class="grade grade-principal">
+  <form method="post" novalidate data-avisar-saida>
+    {% csrf_token %}
+    <section class="cartao"><div class="cartao__corpo">
+      {% form_errors form %}
+      <div class="empilha">
+        <div style="max-width:240px">{% field form.mes %}</div>
+        {% field form.acompanhamento_realizado %}
+        {% field form.encaminhamentos %}
+        {% field form.resumo %}
+      </div>
+    </div>
+    <div class="cartao__rodape">
+      <a class="btn btn-fantasma" href="{% if relatorio %}{% url 'prontuario:relatorio_detalhe' relatorio.pk %}{% else %}{% url 'prontuario:acolhida_detalhe' acolhida.pk %}?aba=relatorios{% endif %}">Cancelar</a>
+      <button class="btn btn-primario" type="submit">{% icon "check" %}{% if relatorio %}Salvar correção{% else %}Registrar relatório{% endif %}</button>
+    </div></section>
+  </form>
+
+  <aside class="pilha">
+    {% if anterior %}
+    <section class="cartao">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><div><span class="sobretitulo">Para referência</span><h2 class="titulo-secao">Relatório de {{ anterior.mes|mes_ano }}</h2></div></div>
+      <div class="cartao__corpo">
+        <p class="texto-longo" style="font-size:var(--t-sm)">{{ anterior.resumo|truncatewords:120 }}</p>
+        {% if anterior.encaminhamentos %}<dl class="dados mt-3"><div class="largo"><dt>Encaminhamentos</dt><dd>{{ anterior.encaminhamentos|truncatewords:60 }}</dd></div></dl>{% endif %}
+        <a class="link-acao mt-2" href="{% url 'prontuario:relatorio_detalhe' anterior.pk %}" target="_blank" rel="noopener" hx-boost="false">Abrir completo{% icon "external-link" %}</a>
+      </div>
+    </section>
+    {% endif %}
+    <section class="cartao cartao--plano" style="background:var(--superficie-2)">
+      <div class="cartao__corpo">
+        <h2 class="titulo-secao mb-2">O que registrar</h2>
+        <ul class="texto-secundario" style="padding-left:18px; margin:0; display:grid; gap:6px">
+          <li><strong>Acompanhamento:</strong> atendimentos individuais, grupos, visitas e atividades do mês.</li>
+          <li><strong>Encaminhamentos:</strong> serviços acionados na rede e retornos recebidos.</li>
+          <li><strong>Resumo:</strong> como a acolhida está, avanços e pontos de atenção.</li>
+        </ul>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

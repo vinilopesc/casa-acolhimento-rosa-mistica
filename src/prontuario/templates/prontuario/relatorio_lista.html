@@ -1,0 +1,76 @@
+{% extends "core/base.html" %}
+{% block titulo %}Relatórios mensais{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <span class="sobretitulo">Acompanhamento</span>
+    <h1 class="titulo">Relatórios mensais</h1>
+    <p class="subtitulo">Consulta geral ou por acolhida. O período considera meses inteiros e inclui as entradas e saídas desses meses, mesmo de quem já saiu da Casa.</p>
+  </div>
+  <div class="cabecalho__acoes">
+    <a class="btn btn-secundario" href="{% url 'prontuario:relatorio_exportar' %}?{{ request.GET.urlencode }}" hx-boost="false">{% icon "download" %}Exportar planilha</a>
+    <a class="btn btn-primario" href="?pendentes=1">{% icon "notebook-pen" %}Relatórios de {{ mes_atual|mes_ano }}</a>
+  </div>
+</header>
+
+<form class="cartao filtros" method="get" data-auto-enviar>
+  <div class="campo"><label class="campo__rotulo" for="f-inicio">De</label><input id="f-inicio" type="date" name="inicio" value="{{ inicio_periodo|date:'Y-m-d' }}"></div>
+  <div class="campo"><label class="campo__rotulo" for="f-fim">Até</label><input id="f-fim" type="date" name="fim" value="{{ fim_periodo|date:'Y-m-d' }}"></div>
+  <div class="campo filtros__busca"><label class="campo__rotulo" for="f-acolhida">Acolhida</label>
+    <select id="f-acolhida" name="acolhida"><option value="">Todas as acolhidas</option>{% for item in acolhidas %}<option value="{{ item.pk }}"{% if acolhida_selecionada.pk == item.pk %} selected{% endif %}>{{ item.nome_exibicao }} · {{ item.pk|id_publico }}</option>{% endfor %}</select>
+  </div>
+</form>
+
+<section class="cartao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha">
+    <div><h2 class="titulo-secao">Relatórios registrados</h2><p class="texto-secundario">De {{ inicio_mes|mes_ano }} a {{ fim_calendario|mes_ano }}</p></div>
+    <span class="selo selo--sem-ponto">{{ pagina.paginator.count }} relatório{{ pagina.paginator.count|pluralize }}</span>
+  </div>
+  {% if pagina.object_list %}
+  <div class="tabela-wrap">
+    <table class="tabela tabela-responsiva">
+      <thead><tr><th>Mês</th><th>Acolhida</th><th>Resumo</th><th>Versão</th><th>Atualizado</th></tr></thead>
+      <tbody>
+        {% for relatorio in pagina %}
+        <tr>
+          <td data-rotulo="Mês" class="nowrap">{{ relatorio.mes|mes_ano:"curto" }}</td>
+          <td data-rotulo="Acolhida"><a class="tabela__link" href="{% url 'prontuario:relatorio_detalhe' relatorio.pk %}">{{ relatorio.acolhida.nome_exibicao }}</a><br><span class="id-cadastro">{{ relatorio.acolhida_id|id_publico }}</span></td>
+          <td data-rotulo="Resumo">{{ relatorio.resumo|truncatechars:130 }}</td>
+          <td data-rotulo="Versão">{% if relatorio.versao > 1 %}<span class="selo selo--info selo--sem-ponto">v{{ relatorio.versao }}</span>{% else %}<span class="texto-fraco">v1</span>{% endif %}</td>
+          <td data-rotulo="Atualizado" class="nowrap">{{ relatorio.atualizado_em|date:"d/m/Y" }}<br><small class="texto-fraco">{{ relatorio.atualizado_por.nome_exibicao }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/components/paginacao.html" %}
+  {% else %}
+  <div class="vazio vazio--compacto"><span class="vazio__icone">{% icon "notebook-pen" "icon-lg" %}</span><p class="vazio__titulo">Nenhum relatório neste período</p><p class="vazio__texto">Ajuste o período ou a acolhida. As entradas e saídas do período aparecem abaixo.</p></div>
+  {% endif %}
+</section>
+
+<section class="cartao secao">
+  <div class="cartao__cabecalho cartao__cabecalho--linha">
+    <div><h2 class="titulo-secao">Entradas e saídas no período</h2><p class="texto-secundario">Acolhidas com movimentação continuam aqui mesmo depois da saída.</p></div>
+  </div>
+  {% if movimentos %}
+  <div class="tabela-wrap">
+    <table class="tabela tabela-compacta tabela-responsiva">
+      <thead><tr><th>Acolhida</th><th>Acolhimento</th><th>Entrada</th><th>Saída</th></tr></thead>
+      <tbody>
+        {% for episodio in movimentos %}
+        <tr>
+          <td data-rotulo="Acolhida"><a class="tabela__link" href="{% url 'prontuario:acolhida_detalhe' episodio.acolhida_id %}">{{ episodio.acolhida.nome_exibicao }}</a> <span class="id-cadastro">{{ episodio.acolhida_id|id_publico }}</span></td>
+          <td data-rotulo="Acolhimento" class="num">#{{ episodio.pk }}</td>
+          <td data-rotulo="Entrada" class="num">{% if episodio.data_entrada >= inicio_mes and episodio.data_entrada <= fim_calendario %}<span class="selo selo--rosa selo--sem-ponto">{{ episodio.data_entrada|date:"d/m/Y" }}</span>{% else %}<span class="texto-fraco">{{ episodio.data_entrada|date:"d/m/Y" }}</span>{% endif %}</td>
+          <td data-rotulo="Saída" class="num">{% if episodio.data_saida %}{% if episodio.data_saida >= inicio_mes and episodio.data_saida <= fim_calendario %}<span class="selo selo--ouro selo--sem-ponto">{{ episodio.data_saida|date:"d/m/Y" }}</span>{% else %}<span class="texto-fraco">{{ episodio.data_saida|date:"d/m/Y" }}</span>{% endif %}{% else %}<span class="texto-fraco">Na Casa</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="cartao__corpo"><p class="texto-secundario">Nenhuma entrada ou saída nos meses selecionados.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

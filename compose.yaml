@@ -1,0 +1,42 @@
+# Ambiente LOCAL (desenvolvimento e demonstração). Para produção use compose.prod.yaml.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-acolhimento}
+      POSTGRES_USER: ${POSTGRES_USER:-acolhimento}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-change-me}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-acolhimento} -d ${POSTGRES_DB:-acolhimento}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  web:
+    build: ./src
+    # Servidor de desenvolvimento com recarga automática; o código local é montado no contêiner.
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Crie .env com SECRET_KEY}
+      DEBUG: ${DEBUG:-true}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DB_ENGINE: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-acolhimento}
+      POSTGRES_USER: ${POSTGRES_USER:-acolhimento}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-change-me}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      TIME_ZONE: America/Sao_Paulo
+    volumes:
+      - ./src:/app
+      - ./importar:/app/importar:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

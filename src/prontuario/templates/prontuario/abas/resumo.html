@@ -1,0 +1,125 @@
+<div class="grade grade-principal">
+  <div class="pilha">
+    <section class="cartao" aria-labelledby="identificacao-titulo">
+      <div class="cartao__cabecalho cartao__cabecalho--linha">
+        <h2 class="titulo-secao" id="identificacao-titulo">Identificação</h2>
+        <a class="link-acao" href="{% url 'prontuario:acolhida_editar' acolhida.pk %}">{% icon "pencil" %}Editar</a>
+      </div>
+      <div class="cartao__corpo">
+        <dl class="dados dados--3">
+          <div><dt>Nome completo</dt><dd>{{ acolhida.nome_completo }}</dd></div>
+          <div><dt>Nome social</dt><dd{% if not acolhida.nome_social %} class="sem-dado"{% endif %}>{{ acolhida.nome_social|default:"—" }}</dd></div>
+          <div><dt>Nascimento</dt><dd{% if not acolhida.data_nascimento %} class="sem-dado"{% endif %}>{% if acolhida.data_nascimento %}{{ acolhida.data_nascimento|date:"d/m/Y" }}{% else %}—{% endif %}{% if acolhida.idade is not None %} · {{ acolhida.idade }} anos{% endif %}</dd></div>
+          <div><dt>CPF</dt><dd{% if not acolhida.cpf %} class="sem-dado"{% endif %}>{{ acolhida.cpf|default:"—" }}</dd></div>
+          <div><dt>RG</dt><dd{% if not acolhida.rg %} class="sem-dado"{% endif %}>{{ acolhida.rg|default:"—" }}</dd></div>
+          <div><dt>Telefone</dt><dd{% if not acolhida.telefone %} class="sem-dado"{% endif %}>{{ acolhida.telefone|default:"—" }}</dd></div>
+          <div><dt>Naturalidade</dt><dd{% if not acolhida.naturalidade %} class="sem-dado"{% endif %}>{{ acolhida.naturalidade|default:"—" }}</dd></div>
+          <div><dt>Nacionalidade</dt><dd{% if not acolhida.nacionalidade %} class="sem-dado"{% endif %}>{{ acolhida.nacionalidade|default:"—" }}</dd></div>
+          <div><dt>Estado civil</dt><dd{% if not acolhida.estado_civil %} class="sem-dado"{% endif %}>{{ acolhida.estado_civil|default:"—" }}</dd></div>
+          <div><dt>Filhos</dt><dd{% if acolhida.filhos is None %} class="sem-dado"{% endif %}>{% if acolhida.filhos is not None %}{{ acolhida.filhos }}{% else %}—{% endif %}</dd></div>
+          <div><dt>Escolaridade</dt><dd{% if not acolhida.escolaridade %} class="sem-dado"{% endif %}>{{ acolhida.escolaridade|default:"—" }}</dd></div>
+          <div><dt>Profissão/ocupação</dt><dd{% if not acolhida.profissao %} class="sem-dado"{% endif %}>{{ acolhida.profissao|default:"—" }}</dd></div>
+          <div class="largo"><dt>Endereço de referência</dt><dd{% if not acolhida.endereco_referencia %} class="sem-dado"{% endif %}>{{ acolhida.endereco_referencia|linebreaksbr|default:"—" }}</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="cartao" aria-labelledby="historico-resumo-titulo">
+      <div class="cartao__cabecalho cartao__cabecalho--linha">
+        <div><h2 class="titulo-secao" id="historico-resumo-titulo">Histórico inicial</h2>{% if historico_inicial %}<p class="texto-secundario">Atualizado em {{ historico_inicial.atualizado_em|date:"d/m/Y" }} por {{ historico_inicial.atualizado_por.nome_exibicao }}</p>{% endif %}</div>
+        <a class="link-acao" href="?aba=historico">Ler completo{% icon "chevron-right" %}</a>
+      </div>
+      <div class="cartao__corpo">
+        {% if historico_inicial %}
+        <p class="texto-longo">{{ historico_inicial.relato_inicial|truncatewords:90 }}</p>
+        {% if historico_inicial.demanda_inicial %}<dl class="dados mt-3"><div class="largo"><dt>Demanda inicial</dt><dd>{{ historico_inicial.demanda_inicial|truncatewords:40 }}</dd></div></dl>{% endif %}
+        {% else %}
+        <p class="texto-longo texto-longo--vazio">Histórico inicial ainda não registrado.</p>
+        <a class="btn btn-secundario btn-sm mt-2" href="{% url 'prontuario:historico_inicial_editar' acolhida.pk %}">Registrar histórico inicial</a>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="cartao" aria-labelledby="relatorios-resumo-titulo">
+      <div class="cartao__cabecalho cartao__cabecalho--linha">
+        <h2 class="titulo-secao" id="relatorios-resumo-titulo">Relatórios mensais recentes</h2>
+        <a class="link-acao" href="{% url 'prontuario:relatorio_novo' acolhida.pk %}">{% icon "plus" %}Novo relatório</a>
+      </div>
+      <div class="cartao__corpo">
+        {% if acolhimento_aberto and not relatorio_mes %}
+        <div class="aviso aviso--aviso mb-2">{% icon "notebook-pen" %}<div><strong>Relatório de {% now "F" %} pendente</strong><a href="{% url 'prontuario:relatorio_novo' acolhida.pk %}">Escrever o relatório deste mês</a></div></div>
+        {% endif %}
+        {% if relatorios %}
+        <ul class="lista">
+          {% for relatorio in relatorios %}
+          <li><a class="lista__item" href="{% url 'prontuario:relatorio_detalhe' relatorio.pk %}">
+            <span class="lista__icone lista__icone--rosa">{% icon "notebook-pen" %}</span>
+            <span class="lista__corpo"><span class="lista__titulo">{{ relatorio.mes|mes_ano|capfirst }}</span><span class="lista__sub">{{ relatorio.resumo|truncatechars:120 }}</span></span>
+            <span class="lista__extra">{% if relatorio.versao > 1 %}<span class="selo selo--sem-ponto">v{{ relatorio.versao }}</span>{% endif %}</span>
+          </a></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="texto-secundario">Nenhum relatório mensal registrado.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="pilha">
+    <section class="cartao" aria-labelledby="situacao-titulo">
+      <div class="cartao__cabecalho cartao__cabecalho--linha"><h2 class="titulo-secao" id="situacao-titulo">{% if acolhimento_aberto %}Acolhimento atual{% else %}Situação{% endif %}</h2></div>
+      <div class="cartao__corpo">
+        {% if acolhimento_aberto %}
+        <dl class="dados">
+          <div><dt>Entrada</dt><dd>{{ acolhimento_aberto.data_entrada|date:"d/m/Y" }}</dd></div>
+          <div><dt>Na Casa há</dt><dd class="num">{{ acolhimento_aberto.dias }} dia{{ acolhimento_aberto.dias|pluralize }}</dd></div>
+          <div class="largo"><dt>Encaminhamento</dt><dd{% if not acolhimento_aberto.forma_encaminhamento %} class="sem-dado"{% endif %}>{{ acolhimento_aberto.forma_encaminhamento|default:"—" }}{% if acolhimento_aberto.servico_encaminhador %} · {{ acolhimento_aberto.servico_encaminhador }}{% endif %}</dd></div>
+          <div class="largo"><dt>Documentação</dt><dd>{% if acolhimento_aberto.situacao_documentacao == "completa" %}<span class="selo selo--salvia">Completa</span>{% elif acolhimento_aberto.situacao_documentacao %}<span class="selo selo--aviso">{{ acolhimento_aberto.get_situacao_documentacao_display }}</span>{% else %}<span class="selo">Não informada</span>{% endif %}</dd></div>
+          <div class="largo"><dt>Profissional responsável</dt><dd{% if not acolhimento_aberto.profissional_responsavel %} class="sem-dado"{% endif %}>{{ acolhimento_aberto.profissional_responsavel|default:"—" }}</dd></div>
+          <div class="largo"><dt>Pessoa de referência</dt><dd{% if not acolhimento_aberto.pessoa_referencia %} class="sem-dado"{% endif %}>{{ acolhimento_aberto.pessoa_referencia|default:"—" }}{% if acolhimento_aberto.contato_referencia %} · {{ acolhimento_aberto.contato_referencia }}{% endif %}</dd></div>
+        </dl>
+        <a class="btn btn-perigo-contorno btn-bloco mt-3" href="{% url 'prontuario:acolhimento_saida' acolhimento_aberto.pk %}">{% icon "door-closed" %}Registrar saída</a>
+        {% elif acolhimentos %}
+        <p class="texto-secundario">Última saída em <strong>{{ acolhimentos.0.data_saida|date:"d/m/Y" }}</strong>{% with motivos=acolhimentos.0.motivos_saida_registrados.all %}{% if motivos %} — {% for m in motivos %}{{ m.descricao_registrada }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endwith %}.</p>
+        <p class="texto-secundario mt-2">Se ela voltar à Casa, registre o retorno: um novo acolhimento é aberto e os anteriores ficam preservados.</p>
+        <a class="btn btn-primario btn-bloco mt-3" href="{% url 'prontuario:acolhimento_entrada' acolhida.pk %}">{% icon "door-open" %}Registrar retorno</a>
+        {% else %}
+        <p class="texto-secundario">Este prontuário não tem acolhimento registrado.</p>
+        <a class="btn btn-primario btn-bloco mt-3" href="{% url 'prontuario:acolhimento_entrada' acolhida.pk %}">{% icon "door-open" %}Registrar entrada</a>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="cartao" aria-labelledby="projeto-resumo-titulo">
+      <div class="cartao__cabecalho"><h2 class="titulo-secao" id="projeto-resumo-titulo">Projeto de vida</h2>{% if projeto %}<span class="selo {% if projeto.status == 'completo' %}selo--ouro{% else %}selo--sem-ponto{% endif %}">{{ projeto.get_status_display }}</span>{% endif %}</div>
+      <div class="cartao__corpo">
+        {% if objetivos %}
+        <div class="linha-flex linha-flex--entre mb-2"><span class="texto-secundario">{{ objetivos_concluidos }} de {{ objetivos|length }} objetivo{{ objetivos|length|pluralize }} concluído{{ objetivos_concluidos|pluralize }}</span></div>
+        <div class="progresso"><div class="progresso__barra" style="width: {% widthratio objetivos_concluidos objetivos|length 100 %}%"></div></div>
+        <ul class="lista mt-2">
+          {% for objetivo in objetivos|slice:":4" %}
+          <li class="lista__item">{% if objetivo.concluido %}<span class="lista__icone lista__icone--ouro">{% icon "check" %}</span>{% else %}<span class="lista__icone">{% icon "circle-dashed" %}</span>{% endif %}<span class="lista__corpo"><span class="lista__titulo" style="font-weight:500">{{ objetivo.descricao|truncatechars:70 }}</span></span></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="texto-secundario">Nenhum objetivo cadastrado. O projeto de vida orienta o acompanhamento e a reconstrução da trajetória.</p>
+        {% endif %}
+        <a class="btn btn-secundario btn-bloco mt-3" href="?aba=projeto">{% icon "target" %}Abrir projeto de vida</a>
+      </div>
+    </section>
+
+    <section class="cartao" aria-labelledby="alteracoes-resumo-titulo">
+      <div class="cartao__cabecalho"><h2 class="titulo-secao" id="alteracoes-resumo-titulo">Últimas alterações</h2><a class="link-acao" href="?aba=alteracoes">Ver todas</a></div>
+      <div class="cartao__corpo">
+        {% if alteracoes %}
+        <ul class="lista">
+          {% for item in alteracoes %}
+          <li class="lista__item"><span class="lista__icone">{% icon item.icone %}</span><span class="lista__corpo"><span class="lista__titulo">{{ item.titulo }} {% if item.criacao %}registrado{% else %}alterado{% endif %}</span><span class="lista__sub">{{ item.ocorrido_em|date:"d/m/Y H:i" }} · {{ item.usuario.nome_exibicao }}</span></span></li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="texto-secundario">Sem alterações registradas.</p>{% endif %}
+      </div>
+    </section>
+  </aside>
+</div>

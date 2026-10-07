@@ -1,0 +1,56 @@
+{% extends "core/base.html" %}
+{% block titulo %}Cadastrar acolhida{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div class="cabecalho__texto">
+    <a class="voltar" href="{% url 'prontuario:acolhida_lista' %}">{% icon "arrow-left" %}Acolhidas</a>
+    <span class="sobretitulo">Novo prontuário</span>
+    <h1 class="titulo">Cadastrar acolhida</h1>
+    <p class="subtitulo">Abre o prontuário e o primeiro acolhimento. Para abrir, bastam a <strong>data de entrada</strong> e o <strong>histórico inicial</strong>; os demais dados podem ser completados depois.</p>
+  </div>
+</header>
+
+{% if homonimas %}
+<div class="aviso aviso--aviso mb-3">
+  {% icon "triangle-alert" %}
+  <div>
+    <strong>Já existem prontuários com nome parecido</strong>
+    Se for a mesma pessoa, registre o retorno no prontuário existente em vez de criar outro.
+    <ul class="mt-1" style="margin-bottom:0">
+      {% for acolhida in homonimas %}<li><a href="{% url 'prontuario:acolhida_detalhe' acolhida.pk %}">{{ acolhida.nome_completo }}</a> <span class="id-cadastro">{{ acolhida.pk|id_publico }}</span>{% if acolhida.data_nascimento %} · nascida em {{ acolhida.data_nascimento|date:"d/m/Y" }}{% endif %}{% if acolhida.acolhimento_aberto_id %} · na Casa agora{% endif %}</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+<form method="post" novalidate data-avisar-saida>
+  {% csrf_token %}
+  {% if acolhida_form.errors or entrada_form.errors or historico_form.errors %}
+  <div class="erros-form" role="alert">{% icon "circle-alert" %}<div>
+    {% for erro in acolhida_form.non_field_errors %}<div>{{ erro }}</div>{% empty %}<div>Revise os campos destacados abaixo.</div>{% endfor %}
+  </div></div>
+  {% endif %}
+
+  <section class="cartao bloco-form"><div class="cartao__corpo">
+    <div class="bloco-form__titulo"><span class="bloco-form__icone">{% icon "id-card" %}</span><div><h2 class="titulo-secao">Identificação</h2><p>Dados pessoais da acolhida. O nome social, quando informado, é o nome usado em toda a aplicação.</p></div></div>
+    {% include "prontuario/_campos_identificacao.html" with form=acolhida_form %}
+  </div></section>
+
+  <section class="cartao bloco-form"><div class="cartao__corpo">
+    <div class="bloco-form__titulo"><span class="bloco-form__icone">{% icon "door-open" %}</span><div><h2 class="titulo-secao">Entrada e atendimento</h2><p>Como a acolhida chegou à Casa nesta passagem.</p></div></div>
+    {% include "prontuario/_campos_entrada.html" with form=entrada_form %}
+  </div></section>
+
+  <section class="cartao bloco-form"><div class="cartao__corpo">
+    <div class="bloco-form__titulo"><span class="bloco-form__icone">{% icon "file-text" %}</span><div><h2 class="titulo-secao">Histórico inicial</h2><p>Registro da assistente social. Pertence ao prontuário e é atualizado nos retornos, sem criar outro histórico.</p></div></div>
+    {% include "prontuario/_campos_historico.html" with form=historico_form %}
+  </div></section>
+
+  <div class="form-acoes form-acoes--fixas">
+    <span class="form-acoes__info">{% icon "shield-check" "icon-sm" %} O cadastro fica registrado com seu nome, data e hora.</span>
+    <a class="btn btn-fantasma" href="{% url 'prontuario:acolhida_lista' %}">Cancelar</a>
+    <button class="btn btn-primario" type="submit">{% icon "check" %}Cadastrar e abrir acolhimento</button>
+  </div>
+</form>
+{% include "prontuario/_sugestoes.html" %}
+{% endblock %}
