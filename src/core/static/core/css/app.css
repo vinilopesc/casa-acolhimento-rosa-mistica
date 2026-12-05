@@ -1501,6 +1501,9 @@ body.htmx-request .carregando-barra { opacity: 1; animation: carregar 1.2s ease-
 .acesso__caixa form { margin-top: 26px; display: flex; flex-direction: column; gap: 16px; }
 .acesso__caixa .btn { min-height: 46px; margin-top: 4px; font-size: var(--t-base); }
 .acesso__seguranca { display: flex; gap: 8px; margin-top: 22px; color: var(--texto-3); font-size: var(--t-xs); }
+.acesso__powered { margin-top: 18px; color: var(--texto-3); font-size: var(--t-xs); text-align: center; }
+.powered-vortex { color: var(--rosa); font-weight: 600; text-decoration: none; text-underline-offset: 3px; }
+.powered-vortex:hover, .powered-vortex:focus-visible { text-decoration: underline; }
 
 .erro-pagina { display: grid; place-items: center; min-height: 70vh; text-align: center; }
 .erro-pagina__codigo { font-family: var(--fonte-display); font-size: 6rem; font-weight: 600; line-height: 1; color: var(--petala); -webkit-text-stroke: 1px var(--rosa-clara); }
